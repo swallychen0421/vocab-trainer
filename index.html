@@ -3,357 +3,324 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>单词训练营 — 艾宾浩斯背词法</title>
-<meta name="description" content="基于艾宾浩斯遗忘曲线设计的背单词工具，支持多词库、成就系统、跨设备同步。">
-<meta property="og:title" content="单词训练营">
-<meta property="og:description" content="艾宾浩斯背词法，每天20词，4个月词汇量翻倍。">
-<meta property="og:type" content="website">
-<link rel="manifest" href="manifest.json">
+<title>单词训练营 — 高考词汇版</title>
+<meta name="description" content="上海高中生高考词汇学习工具，基于艾宾浩斯遗忘曲线。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
 <style>
-:root {
-  --bg: #0f1117; --card: #1a1d27; --card2: #22263a;
-  --accent: #6c63ff; --accent2: #48cfad; --warn: #ff6b6b;
-  --text: #e8eaf6; --muted: #8892b0; --border: #2d3154;
-  --green: #43d9ad; --yellow: #ffd43b; --radius: 14px;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'Segoe UI','PingFang SC',sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
-
-/* ── SPLASH SCREEN ── */
-#splash {
-  position: fixed; inset: 0; background: var(--bg);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  z-index: 9999; gap: 0;
-}
-.splash-logo { font-size: 4rem; margin-bottom: 12px; animation: float 3s ease-in-out infinite; }
-@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
-.splash-title { font-size: 1.6rem; font-weight: 800; color: var(--accent); letter-spacing: .05em; }
-.splash-sub { font-size: .85rem; color: var(--muted); margin-top: 6px; }
-.splash-bar { width: 160px; height: 3px; background: var(--border); border-radius: 99px; margin-top: 32px; overflow: hidden; }
-.splash-bar-fill { height: 100%; background: linear-gradient(90deg,var(--accent),var(--accent2)); border-radius: 99px; transition: width .3s; }
-.splash-msg { font-size: .8rem; color: var(--muted); margin-top: 12px; }
-
-/* ── ONBOARDING MODAL ── */
-#onboarding {
-  display: none; position: fixed; inset: 0; background: rgba(15,17,23,.97);
-  z-index: 9998; overflow-y: auto;
-}
-#onboarding.show { display: flex; flex-direction: column; align-items: center; }
-.ob-header { padding: 48px 32px 24px; text-align: center; }
-.ob-step-label { font-size: .75rem; color: var(--accent); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 12px; }
-.ob-title { font-size: 1.7rem; font-weight: 800; margin-bottom: 10px; }
-.ob-desc { font-size: .88rem; color: var(--muted); line-height: 1.7; max-width: 360px; margin: 0 auto; }
-.ob-body { padding: 0 32px 32px; width: 100%; max-width: 520px; flex: 1; }
-
-/* Wordbook grid */
-.wb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
-.wb-card {
-  background: var(--card); border: 2px solid var(--border); border-radius: 16px;
-  padding: 18px 14px; cursor: pointer; text-align: center;
-  transition: all .2s; position: relative; overflow: hidden;
-}
-.wb-card:hover { border-color: var(--accent); background: rgba(108,99,255,.06); }
-.wb-card.selected { border-color: var(--accent); background: rgba(108,99,255,.12); box-shadow: 0 0 20px rgba(108,99,255,.2); }
-.wb-card.selected::after {
-  content: '✓'; position: absolute; top: 8px; right: 10px;
-  width: 22px; height: 22px; background: var(--accent); color: #fff;
-  border-radius: 50%; font-size: .75rem; display: flex; align-items: center; justify-content: center;
-}
-.wb-icon { font-size: 2rem; margin-bottom: 8px; }
-.wb-name { font-size: .95rem; font-weight: 700; }
-.wb-count { font-size: .72rem; color: var(--muted); margin-top: 4px; }
-.wb-tag { position: absolute; top: 8px; left: 10px; font-size: .65rem; padding: 2px 7px; border-radius: 10px; background: rgba(108,99,255,.2); color: var(--accent); }
-
-/* Daily goal selector */
-.goal-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 8px; }
-.goal-card {
-  background: var(--card); border: 2px solid var(--border); border-radius: 12px;
-  padding: 14px 8px; text-align: center; cursor: pointer; transition: all .2s;
-}
-.goal-card:hover { border-color: var(--accent); }
-.goal-card.selected { border-color: var(--accent); background: rgba(108,99,255,.12); }
-.goal-num { font-size: 1.8rem; font-weight: 800; color: var(--accent); }
-.goal-card.selected .goal-num { color: var(--accent); }
-.goal-label { font-size: .72rem; color: var(--muted); margin-top: 4px; }
-
-/* Onboarding nav */
-.ob-nav { display: flex; gap: 10px; padding: 0 32px 40px; max-width: 520px; width: 100%; }
-.ob-nav-prev { flex: 1; padding: 13px; border-radius: 12px; border: 1.5px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-size: .9rem; font-weight: 600; transition: all .2s; }
-.ob-nav-prev:hover { color: var(--text); border-color: var(--muted); }
-.ob-nav-next { flex: 2; padding: 13px; border-radius: 12px; border: none; background: var(--accent); color: #fff; cursor: pointer; font-size: .9rem; font-weight: 700; transition: all .2s; }
-.ob-nav-next:hover { background: #5a52e0; }
-.ob-nav-next:disabled { opacity: .5; cursor: not-allowed; }
-
-/* Step dots */
-.ob-dots { display: flex; gap: 8px; justify-content: center; padding: 16px 0; }
-.ob-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all .3s; }
-.ob-dot.active { background: var(--accent); width: 24px; border-radius: 4px; }
-
-/* ── ACHIEVEMENT POPUP ── */
-#ach-popup {
-  display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(.8);
-  background: var(--card); border: 1.5px solid rgba(108,99,255,.4);
-  border-radius: 24px; padding: 32px 28px; text-align: center; z-index: 9997;
-  min-width: 280px; box-shadow: 0 20px 60px rgba(0,0,0,.6);
-  transition: transform .3s, opacity .3s; opacity: 0;
-}
-#ach-popup.show { display: block; transform: translate(-50%,-50%) scale(1); opacity: 1; }
-.ach-pop-icon { font-size: 3.5rem; margin-bottom: 12px; }
-.ach-pop-title { font-size: .7rem; font-weight: 700; color: var(--accent); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 6px; }
-.ach-pop-name { font-size: 1.3rem; font-weight: 800; margin-bottom: 8px; }
-.ach-pop-desc { font-size: .85rem; color: var(--muted); margin-bottom: 20px; }
-.ach-pop-btn { padding: 10px 32px; border-radius: 12px; border: none; background: var(--accent); color: #fff; cursor: pointer; font-size: .9rem; font-weight: 700; }
-
-/* ── NAV ── */
-nav { display: flex; align-items: center; gap: 8px; padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
-.nav-title { font-size: 1rem; font-weight: 800; color: var(--accent); flex: 1; display: flex; align-items: center; gap: 8px; }
-.nav-book { font-size: .72rem; background: rgba(72,207,173,.15); color: var(--accent2); border: 1px solid rgba(72,207,173,.25); padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
-.word-count-badge { font-size: .72rem; background: rgba(108,99,255,.2); color: var(--accent); padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
-.nav-tab { padding: 6px 12px; border-radius: 20px; border: none; cursor: pointer; font-size: .82rem; font-weight: 600; background: transparent; color: var(--muted); transition: all .2s; white-space: nowrap; }
-.nav-tab.active { background: var(--accent); color: #fff; }
-.nav-tab:hover:not(.active) { color: var(--text); background: var(--card2); }
-.nav-tab .tab-icon { font-size: .9rem; }
-
-/* ── PAGES ── */
-#app { display: none; }
-.page { display: none; padding: 20px 20px 120px; max-width: 960px; margin: 0 auto; }
-.page.active { display: block; }
-
-/* ── DASHBOARD ── */
-.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 24px; }
-.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 10px; text-align: center; }
-.stat-num { font-size: 2rem; font-weight: 800; line-height: 1; }
-.stat-label { font-size: .72rem; color: var(--muted); margin-top: 4px; }
-.stat-card.c1 .stat-num { color: var(--accent); }
-.stat-card.c2 .stat-num { color: var(--green); }
-.stat-card.c3 .stat-num { color: var(--yellow); }
-.stat-card.c4 .stat-num { color: var(--warn); }
-.section-title { font-size: .8rem; font-weight: 700; margin-bottom: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
-
-/* Achievement strip */
-.ach-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
-.ach-badge { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 12px 14px; border-radius: 12px; min-width: 80px; }
-.ach-badge.unlocked { background: rgba(108,99,255,.1); border: 1px solid rgba(108,99,255,.3); }
-.ach-badge.locked { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); opacity: .45; filter: grayscale(1); }
-.ach-badge-icon { font-size: 1.6rem; }
-.ach-badge-name { font-size: .65rem; color: var(--muted); text-align: center; }
-.ach-badge.unlocked .ach-badge-name { color: #a78bfa; }
-.ach-more-btn { display: flex; align-items: center; justify-content: center; padding: 12px 14px; border-radius: 12px; border: 1.5px dashed var(--border); color: var(--muted); font-size: .78rem; cursor: pointer; min-width: 80px; transition: all .2s; }
-.ach-more-btn:hover { border-color: var(--accent); color: var(--accent); }
-.ach-empty-hint { font-size: .8rem; color: var(--muted); padding: 10px 0; }
-
-/* Today box */
-.today-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px; }
-.today-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.today-title { font-size: 1rem; font-weight: 700; }
-.today-date { font-size: .78rem; color: var(--muted); }
-.task-row { display: flex; gap: 10px; }
-.task-item { flex: 1; background: var(--card2); border-radius: 10px; padding: 13px 14px; cursor: pointer; border: 2px solid transparent; transition: all .2s; }
-.task-item:hover { border-color: var(--accent); }
-.task-item.done { border-color: var(--green); opacity: .65; }
-.task-count { font-size: 1.7rem; font-weight: 800; color: var(--accent); }
-.task-item.done .task-count { color: var(--green); }
-.task-type { font-size: .75rem; color: var(--muted); margin-top: 4px; }
-.task-sub { font-size: .68rem; color: var(--muted); opacity: .7; margin-top: 2px; }
-
-/* Progress bars */
-.prog-wrap { margin-bottom: 18px; }
-.prog-label { display: flex; justify-content: space-between; font-size: .8rem; margin-bottom: 6px; }
-.prog-bar { height: 8px; background: var(--card2); border-radius: 99px; overflow: hidden; }
-.prog-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,var(--accent),var(--accent2)); transition: width .5s; }
-
-/* Check-in grid */
-.plan-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 5px; margin-bottom: 16px; }
-.plan-day { aspect-ratio: 1; border-radius: 7px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: .62rem; border: 1px solid var(--border); background: var(--card); transition: all .15s; }
-.plan-day.today { border-color: var(--accent); background: rgba(108,99,255,.1); }
-.plan-day.done { background: rgba(67,217,173,.1); border-color: var(--green); }
-.plan-day .day-n { font-size: .8rem; font-weight: 700; }
-.plan-day .day-w { font-size: .58rem; color: var(--muted); }
-
-/* Recent words */
-.recent-words { display: flex; flex-wrap: wrap; gap: 6px; }
-.recent-word { display: inline-block; padding: 4px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 20px; font-size: .8rem; cursor: pointer; transition: all .15s; }
-.recent-word:hover { border-color: var(--accent); color: var(--accent); }
-.no-words-hint { font-size: .82rem; color: var(--muted); padding: 6px 0; }
-
-/* ── FLASHCARD ── */
-.mode-row { display: flex; gap: 8px; margin-bottom: 18px; }
-.mode-btn { flex: 1; padding: 9px; border-radius: 10px; border: 2px solid var(--border); background: var(--card); cursor: pointer; text-align: center; font-size: .82rem; font-weight: 600; color: var(--muted); transition: all .2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.mode-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(108,99,255,.1); }
-.fc-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-.fc-progress { width: 100%; max-width: 600px; }
-.fc-progress-text { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); margin-bottom: 6px; }
-.fc-card-container { width: 100%; max-width: 600px; perspective: 1000px; }
-.fc-card { width: 100%; min-height: 280px; background: var(--card); border: 1px solid var(--border); border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 36px 28px; cursor: pointer; user-select: none; position: relative; transition: transform .15s, box-shadow .15s; }
-.fc-card:hover { transform: scale(1.003); box-shadow: 0 0 30px rgba(108,99,255,.12); }
-.fc-word { font-size: 2.4rem; font-weight: 800; letter-spacing: .04em; }
-.fc-phonetic { font-size: .9rem; color: var(--muted); margin-top: 8px; min-height: 1.4em; }
-.fc-pos-badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
-.fc-pos-badge { font-size: .75rem; color: var(--accent); background: rgba(108,99,255,.15); padding: 3px 10px; border-radius: 20px; }
-.fc-meanings { margin-top: 18px; width: 100%; display: none; }
-.fc-meaning-item { padding: 7px 0; border-bottom: 1px solid rgba(45,49,84,.4); font-size: .95rem; color: var(--accent2); text-align: center; }
-.fc-meaning-item:last-child { border-bottom: none; }
-.fc-example { font-size: .8rem; color: var(--muted); margin-top: 12px; text-align: center; display: none; font-style: italic; max-width: 480px; line-height: 1.6; }
-.fc-card.flipped .fc-meanings { display: block; }
-.fc-card.flipped .fc-example { display: block; }
-.fc-hint { font-size: .75rem; color: var(--muted); margin-top: 12px; opacity: .7; }
-.fc-speak-btn { position: absolute; top: 12px; right: 14px; background: rgba(108,99,255,.15); border: 1px solid var(--border); color: var(--accent); border-radius: 50%; width: 34px; height: 34px; font-size: .95rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; }
-.fc-speak-btn:hover { background: var(--accent); color: #fff; }
-.fc-speak-btn.speaking { animation: pulse-ring .6s ease-in-out infinite alternate; color: var(--accent2); border-color: var(--accent2); }
-@keyframes pulse-ring { from { box-shadow: 0 0 0 0 rgba(72,207,173,.4); } to { box-shadow: 0 0 0 6px rgba(72,207,173,0); } }
-
-.fc-btns { display: flex; gap: 8px; width: 100%; max-width: 600px; }
-.fc-btn { flex: 1; padding: 12px 6px; border-radius: 11px; border: 2px solid; font-size: .85rem; font-weight: 700; cursor: pointer; transition: all .15s; background: transparent; }
-.fc-btn:hover { transform: translateY(-2px); }
-.fc-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
-.fc-btn.forgot  { border-color: var(--warn);    color: var(--warn);    } .fc-btn.forgot:hover:not(:disabled)  { background: var(--warn);    color: #fff; }
-.fc-btn.hard    { border-color: var(--yellow);  color: var(--yellow);  } .fc-btn.hard:hover:not(:disabled)    { background: var(--yellow);  color: #111; }
-.fc-btn.good    { border-color: var(--accent2); color: var(--accent2); } .fc-btn.good:hover:not(:disabled)    { background: var(--accent2); color: #111; }
-.fc-btn.known   { border-color: var(--green);   color: var(--green);   } .fc-btn.known:hover:not(:disabled)   { background: var(--green);   color: #111; }
-.fc-btns-hidden { display: none !important; }
-.fc-add-row { width: 100%; max-width: 600px; display: flex; justify-content: center; }
-.fc-add-btn { padding: 7px 20px; border-radius: 20px; border: 1.5px dashed var(--border); background: transparent; color: var(--muted); font-size: .8rem; cursor: pointer; transition: all .2s; }
-.fc-add-btn:hover { border-color: var(--accent2); color: var(--accent2); background: rgba(72,207,173,.08); }
-.fc-add-btn.added { border-style: solid; border-color: var(--accent2); color: var(--accent2); background: rgba(72,207,173,.12); }
-.fc-empty { text-align: center; padding: 60px 20px; color: var(--muted); }
-.fc-empty .big-icon { font-size: 3.5rem; margin-bottom: 14px; }
-.fc-empty h3 { font-size: 1.1rem; color: var(--text); margin-bottom: 8px; }
-
-/* ── REINFORCE CARD ── */
-.reinforce-card { width: 100%; max-width: 600px; background: linear-gradient(135deg, rgba(108,99,255,.07), rgba(72,207,173,.06)); border: 1px solid rgba(108,99,255,.3); border-radius: 20px; padding: 22px 24px; position: relative; display: flex; flex-direction: column; gap: 14px; }
-.reinforce-label { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--warn); display: flex; align-items: center; gap: 5px; }
-.reinforce-section { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); border-radius: 10px; padding: 12px 14px; }
-.reinforce-section-title { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-.reinforce-sentence { font-size: 1rem; line-height: 1.8; color: var(--text); margin-bottom: 6px; }
-.reinforce-sentence .hl, .reinforce-sentence b.hl { color: var(--accent2); font-weight: 800; }
-.reinforce-cn { font-size: .82rem; color: var(--muted); line-height: 1.6; border-left: 3px solid var(--border); padding-left: 9px; }
-.reinforce-tag { display: inline-block; font-size: .68rem; padding: 2px 8px; border-radius: 20px; background: rgba(255,212,59,.1); color: var(--yellow); border: 1px solid rgba(255,212,59,.2); }
-.reinforce-speak-btn { position: absolute; top: 14px; right: 14px; background: rgba(72,207,173,.12); border: 1px solid rgba(72,207,173,.3); color: var(--accent2); border-radius: 50%; width: 32px; height: 32px; font-size: .9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; }
-.reinforce-speak-btn:hover { background: var(--accent2); color: #111; }
-.memory-hints-box { display: flex; flex-direction: column; gap: 8px; }
-.memory-hint-item { display: flex; gap: 8px; align-items: flex-start; font-size: .82rem; line-height: 1.5; color: var(--text); }
-.memory-hint-icon { font-size: .95rem; flex-shrink: 0; margin-top: 1px; }
-.memory-hint-text { flex: 1; }
-.reinforce-btns-row { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
-.reinforce-next-btn { flex: 1; padding: 11px; border-radius: 10px; border: 2px solid var(--accent); background: rgba(108,99,255,.1); color: var(--accent); font-size: .85rem; font-weight: 700; cursor: pointer; transition: all .15s; }
-.reinforce-next-btn:hover { background: var(--accent); color: #fff; }
-.reinforce-add2-btn { padding: 11px 14px; border-radius: 10px; border: 1.5px dashed var(--border); background: transparent; color: var(--muted); font-size: .82rem; cursor: pointer; transition: all .2s; white-space: nowrap; }
-.reinforce-add2-btn:hover { border-color: var(--accent2); color: var(--accent2); }
-.reinforce-add2-btn.added { border-style: solid; border-color: var(--accent2); color: var(--accent2); background: rgba(72,207,173,.1); }
-
-/* ── WORD LIST ── */
-.wl-toolbar { display: flex; gap: 7px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
-.wl-search { flex: 1; min-width: 140px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: .85rem; outline: none; }
-.wl-search:focus { border-color: var(--accent); }
-.wl-filter { padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: .78rem; cursor: pointer; transition: all .15s; white-space: nowrap; }
-.wl-filter.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-.wl-count { font-size: .75rem; color: var(--muted); white-space: nowrap; }
-.word-table { width: 100%; border-collapse: collapse; }
-.word-table th { text-align: left; padding: 8px 10px; font-size: .72rem; color: var(--muted); text-transform: uppercase; border-bottom: 1px solid var(--border); white-space: nowrap; }
-.word-table td { padding: 8px 10px; border-bottom: 1px solid rgba(45,49,84,.4); font-size: .85rem; vertical-align: middle; }
-.word-table tr:hover td { background: rgba(108,99,255,.04); }
-.badge { display: inline-block; padding: 2px 7px; border-radius: 20px; font-size: .68rem; font-weight: 700; }
-.badge.new      { background: rgba(108,99,255,.18); color: var(--accent); }
-.badge.learning { background: rgba(255,212,59,.14);  color: var(--yellow); }
-.badge.review   { background: rgba(72,207,173,.13);  color: var(--accent2); }
-.badge.known    { background: rgba(67,217,173,.14);  color: var(--green); }
-.mark-btn { padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: .7rem; cursor: pointer; transition: all .15s; white-space: nowrap; }
-.mark-btn:hover { border-color: var(--green); color: var(--green); }
-.mark-btn.marked { background: rgba(67,217,173,.14); color: var(--green); border-color: var(--green); }
-.pagination { display: flex; gap: 5px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
-.page-btn { padding: 4px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; font-size: .78rem; transition: all .15s; }
-.page-btn:hover, .page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-
-/* ── SETTINGS ── */
-.setting-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
-.setting-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(45,49,84,.3); gap: 16px; }
-.setting-row:last-child { border-bottom: none; }
-.setting-label { font-size: .88rem; font-weight: 600; }
-.setting-desc { font-size: .72rem; color: var(--muted); margin-top: 3px; }
-.setting-input { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-size: .85rem; width: 85px; text-align: center; outline: none; }
-.setting-input:focus { border-color: var(--accent); }
-.btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.btn-primary { padding: 9px 18px; border-radius: 9px; border: none; background: var(--accent); color: #fff; cursor: pointer; font-size: .82rem; font-weight: 700; transition: all .15s; }
-.btn-primary:hover { background: #5a52e0; }
-.btn-success  { padding: 9px 18px; border-radius: 9px; border: none; background: var(--green); color: #111; cursor: pointer; font-size: .82rem; font-weight: 700; transition: all .15s; }
-.btn-success:hover { background: #33c49a; }
-.btn-danger  { padding: 9px 18px; border-radius: 9px; border: 1px solid var(--warn); background: rgba(255,107,107,.1); color: var(--warn); cursor: pointer; font-size: .82rem; font-weight: 700; transition: all .15s; }
-.btn-danger:hover { background: var(--warn); color: #fff; }
-.btn-outline { padding: 9px 18px; border-radius: 9px; border: 1.5px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-size: .82rem; font-weight: 600; transition: all .15s; }
-.btn-outline:hover { border-color: var(--accent2); color: var(--accent2); }
-.ebbinghaus-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-.ebbinghaus-table td { padding: 6px 10px; border-bottom: 1px solid rgba(45,49,84,.25); font-size: .82rem; }
-.ebbinghaus-table tr:last-child td { border: none; }
-.wordbook-selector { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-top: 8px; }
-.wb-sel-card { background: var(--card2); border: 2px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; transition: all .2s; }
-.wb-sel-card.selected { border-color: var(--accent); background: rgba(108,99,255,.1); }
-.wb-sel-card:hover { border-color: var(--accent); }
-.wb-sel-icon { font-size: 1.4rem; margin-bottom: 6px; }
-.wb-sel-name { font-size: .88rem; font-weight: 700; }
-.wb-sel-count { font-size: .7rem; color: var(--muted); margin-top: 2px; }
-
-/* ── ACHIEVEMENTS PAGE ── */
-.ach-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
-.ach-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; transition: all .2s; }
-.ach-card.unlocked { border-color: rgba(108,99,255,.4); background: rgba(108,99,255,.06); }
-.ach-card.locked { opacity: .5; filter: grayscale(1); }
-.ach-card-icon { font-size: 2.4rem; }
-.ach-card-name { font-size: .88rem; font-weight: 700; }
-.ach-card.unlocked .ach-card-name { color: #a78bfa; }
-.ach-card-desc { font-size: .72rem; color: var(--muted); line-height: 1.4; }
-.ach-card-date { font-size: .68rem; color: var(--accent); margin-top: 4px; }
-
-/* ── TOAST ── */
-.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--card2); border: 1px solid var(--border); padding: 8px 20px; border-radius: 20px; font-size: .82rem; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 9998; white-space: nowrap; }
-.toast.show { opacity: 1; }
-
-/* ── SHARE BANNER ── */
-.share-banner { background: linear-gradient(135deg, rgba(108,99,255,.15), rgba(72,207,173,.1)); border: 1px solid rgba(108,99,255,.3); border-radius: 12px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; gap: 14px; }
-.share-banner-text { flex: 1; }
-.share-banner-title { font-size: .88rem; font-weight: 700; }
-.share-banner-desc { font-size: .75rem; color: var(--muted); margin-top: 2px; }
-.share-banner-btn { padding: 8px 16px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-size: .8rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all .15s; }
-.share-banner-btn:hover { background: #5a52e0; }
-
-/* ── RESPONSIVE ── */
-@media (max-width: 600px) {
-  .stats-row { grid-template-columns: repeat(2,1fr); }
-  .task-row { flex-direction: column; }
-  .fc-word { font-size: 1.8rem; }
-  .nav-tab { padding: 5px 8px; font-size: .75rem; }
-  .nav-tab .tab-icon { display: none; }
-  .fc-btns { flex-wrap: wrap; }
-  .fc-btn { min-width: 48%; }
-  .wb-grid { grid-template-columns: 1fr; }
-  .ach-grid { grid-template-columns: 1fr 1fr; }
-  .goal-grid { grid-template-columns: repeat(3,1fr); }
+:root{--bg:#0f1117;--card:#1a1d27;--card2:#22263a;--accent:#6c63ff;--accent2:#48cfad;--warn:#ff6b6b;--text:#e8eaf6;--muted:#8892b0;--border:#2d3154;--green:#43d9ad;--yellow:#ffd43b;--orange:#ff9f43;--red:#ff6b6b;--radius:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI','PingFang SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+#splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999}
+.splash-logo{font-size:4rem;margin-bottom:12px;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.splash-title{font-size:1.6rem;font-weight:800;color:var(--accent);letter-spacing:.05em}
+.splash-sub{font-size:.85rem;color:var(--muted);margin-top:6px}
+.splash-bar{width:160px;height:3px;background:var(--border);border-radius:99px;margin-top:32px;overflow:hidden}
+.splash-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .3s}
+.splash-msg{font-size:.8rem;color:var(--muted);margin-top:12px}
+#user-modal{display:flex;position:fixed;inset:0;background:var(--bg);align-items:center;justify-content:center;z-index:9999}
+.login-card{background:var(--card);border:1.5px solid var(--border);border-radius:24px;padding:40px 32px;text-align:center;width:340px;max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.login-logo{font-size:3rem;margin-bottom:12px}
+.login-title{font-size:1.3rem;font-weight:800;margin-bottom:8px}
+.login-sub{font-size:.82rem;color:var(--muted);margin-bottom:20px;line-height:1.5}
+.login-hint{font-size:.78rem;color:var(--accent2);margin-bottom:8px}
+.login-input{width:100%;padding:13px 16px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-size:.95rem;outline:none;transition:border-color .2s;margin-bottom:14px}
+.login-input:focus{border-color:var(--accent)}
+.login-btn{width:100%;padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:1rem;font-weight:700;cursor:pointer;transition:background .2s;margin-bottom:14px}
+.login-btn:hover{background:#5a52e0}
+.login-tip{font-size:.72rem;color:var(--muted)}
+.user-bar{display:flex;align-items:center;gap:8px;margin-left:auto;margin-right:8px}
+.user-name{font-size:.8rem;color:var(--accent2);font-weight:600}
+.user-logout-btn{background:transparent;border:1px solid var(--border);color:var(--muted);font-size:.72rem;padding:2px 8px;border-radius:8px;cursor:pointer;transition:all .2s}
+.user-logout-btn:hover{border-color:var(--warn);color:var(--warn)}
+#onboarding{display:none;position:fixed;inset:0;background:rgba(15,17,23,.97);z-index:9998;overflow-y:auto}
+#onboarding.show{display:flex;flex-direction:column;align-items:center}
+.ob-header{padding:48px 32px 24px;text-align:center}
+.ob-step-label{font-size:.75rem;color:var(--accent);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px}
+.ob-title{font-size:1.7rem;font-weight:800;margin-bottom:10px}
+.ob-desc{font-size:.88rem;color:var(--muted);line-height:1.7;max-width:360px;margin:0 auto}
+.ob-body{padding:0 32px 32px;width:100%;max-width:520px;flex:1}
+.wb-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.wb-card{background:var(--card);border:2px solid var(--border);border-radius:16px;padding:18px 14px;cursor:pointer;text-align:center;transition:all .2s;position:relative;overflow:hidden}
+.wb-card:hover{border-color:var(--accent);background:rgba(108,99,255,.06)}
+.wb-card.selected{border-color:var(--accent);background:rgba(108,99,255,.12);box-shadow:0 0 20px rgba(108,99,255,.2)}
+.wb-card.selected::after{content:'✓';position:absolute;top:8px;right:10px;width:22px;height:22px;background:var(--accent);color:#fff;border-radius:50%;font-size:.75rem;display:flex;align-items:center;justify-content:center}
+.wb-icon{font-size:2rem;margin-bottom:8px}
+.wb-name{font-size:.95rem;font-weight:700}
+.wb-count{font-size:.72rem;color:var(--muted);margin-top:4px}
+.wb-tag{position:absolute;top:8px;left:10px;font-size:.65rem;padding:2px 7px;border-radius:10px;background:rgba(108,99,255,.2);color:var(--accent)}
+.goal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.goal-card{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:14px 8px;text-align:center;cursor:pointer;transition:all .2s}
+.goal-card:hover{border-color:var(--accent)}
+.goal-card.selected{border-color:var(--accent);background:rgba(108,99,255,.12)}
+.goal-num{font-size:1.8rem;font-weight:800;color:var(--accent)}
+.goal-label{font-size:.72rem;color:var(--muted);margin-top:4px}
+.ob-nav{display:flex;gap:10px;padding:0 32px 40px;max-width:520px;width:100%}
+.ob-nav-prev{flex:1;padding:13px;border-radius:12px;border:1.5px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:.9rem;font-weight:600;transition:all .2s}
+.ob-nav-prev:hover{color:var(--text);border-color:var(--muted)}
+.ob-nav-next{flex:2;padding:13px;border-radius:12px;border:none;background:var(--accent);color:#fff;cursor:pointer;font-size:.9rem;font-weight:700;transition:all .2s}
+.ob-nav-next:hover{background:#5a52e0}
+.ob-nav-next:disabled{opacity:.5;cursor:not-allowed}
+.ob-dots{display:flex;gap:8px;justify-content:center;padding:16px 0}
+.ob-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .3s}
+.ob-dot.active{background:var(--accent);width:24px;border-radius:4px}
+#ach-popup,#complete-modal{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);background:var(--card);border:1.5px solid rgba(108,99,255,.4);border-radius:24px;padding:32px 28px;text-align:center;z-index:9997;min-width:280px;box-shadow:0 20px 60px rgba(0,0,0,.6);transition:transform .3s,opacity .3s;opacity:0}
+#ach-popup.show,#complete-modal.show{display:block;transform:translate(-50%,-50%) scale(1);opacity:1}
+#complete-modal{border-color:rgba(72,207,173,.4)}
+.ach-pop-icon,.complete-icon{font-size:3.5rem;margin-bottom:12px}
+.ach-pop-title{font-size:.7rem;font-weight:700;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.ach-pop-name,.complete-title{font-size:1.3rem;font-weight:800;margin-bottom:8px}
+.complete-title{color:var(--accent2)}
+.ach-pop-desc,.complete-desc{font-size:.85rem;color:var(--muted);margin-bottom:20px}
+.complete-stats{font-size:.9rem;color:var(--accent);font-weight:700;margin-bottom:20px}
+.ach-pop-btn,.complete-btn{padding:10px 32px;border-radius:12px;border:none;cursor:pointer;font-size:.9rem;font-weight:700}
+.ach-pop-btn{background:var(--accent);color:#fff}
+.complete-btn{background:var(--accent2);color:#111}
+nav{display:flex;align-items:center;gap:8px;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.nav-title{font-size:1rem;font-weight:800;color:var(--accent);flex:1;display:flex;align-items:center;gap:8px}
+.nav-book{font-size:.72rem;background:rgba(72,207,173,.15);color:var(--accent2);border:1px solid rgba(72,207,173,.25);padding:3px 10px;border-radius:20px;white-space:nowrap}
+.word-count-badge{font-size:.72rem;background:rgba(108,99,255,.2);color:var(--accent);padding:3px 9px;border-radius:20px;white-space:nowrap}
+.nav-tab{padding:6px 12px;border-radius:20px;border:none;cursor:pointer;font-size:.82rem;font-weight:600;background:transparent;color:var(--muted);transition:all .2s;white-space:nowrap}
+.nav-tab.active{background:var(--accent);color:#fff}
+.nav-tab:hover:not(.active){color:var(--text);background:var(--card2)}
+.nav-tab .tab-icon{font-size:.9rem}
+.nav-tab.error-tab{color:var(--warn)}
+.nav-tab.error-tab.active{background:var(--warn);color:#fff}
+#app{display:none}
+.page{display:none;padding:20px 20px 120px;max-width:960px;margin:0 auto}
+.page.active{display:block}
+.hero-card{background:linear-gradient(135deg,rgba(108,99,255,.2),rgba(72,207,173,.15));border:1px solid rgba(108,99,255,.3);border-radius:20px;padding:24px;margin-bottom:20px;text-align:center}
+.hero-greeting{font-size:.85rem;color:var(--accent2);margin-bottom:4px}
+.hero-title{font-size:1.4rem;font-weight:800;margin-bottom:16px}
+.hero-progress{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.hero-pct{font-size:2.5rem;font-weight:800;color:var(--accent);min-width:80px}
+.hero-bar-wrap{flex:1}
+.hero-bar{height:10px;background:var(--card2);border-radius:99px;overflow:hidden}
+.hero-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease}
+.hero-meta{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:6px}
+.hero-btn{display:inline-block;padding:14px 36px;border-radius:14px;border:none;background:var(--accent);color:#fff;font-size:1rem;font-weight:700;cursor:pointer;transition:all .2s}
+.hero-btn:hover{background:#5a52e0;transform:translateY(-1px);box-shadow:0 6px 20px rgba(108,99,255,.3)}
+.hero-btn.done{background:var(--accent2);color:#111}
+.hero-btn.done:hover{background:#33c49a;box-shadow:0 6px 20px rgba(72,207,173,.3)}
+.today-tasks{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px}
+.task-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 14px;cursor:pointer;transition:all .2s;text-align:center}
+.task-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.task-card.done{border-color:var(--green);opacity:.7}
+.task-num{font-size:2rem;font-weight:800;color:var(--accent)}
+.task-card.done .task-num{color:var(--green)}
+.task-label{font-size:.8rem;color:var(--muted);margin-top:4px}
+.task-sub{font-size:.68rem;color:var(--muted);opacity:.7}
+.section-title{font-size:.8rem;font-weight:700;margin-bottom:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.ach-strip{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.ach-badge{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 14px;border-radius:12px;min-width:80px}
+.ach-badge.unlocked{background:rgba(108,99,255,.1);border:1px solid rgba(108,99,255,.3)}
+.ach-badge.locked{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);opacity:.45;filter:grayscale(1)}
+.ach-badge-icon{font-size:1.6rem}
+.ach-badge-name{font-size:.65rem;color:var(--muted);text-align:center}
+.ach-badge.unlocked .ach-badge-name{color:#a78bfa}
+.ach-more-btn{display:flex;align-items:center;justify-content:center;padding:12px 14px;border-radius:12px;border:1.5px dashed var(--border);color:var(--muted);font-size:.78rem;cursor:pointer;min-width:80px;transition:all .2s}
+.ach-more-btn:hover{border-color:var(--accent);color:var(--accent)}
+.calendar-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:20px}
+.calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.calendar-month{font-size:1rem;font-weight:700}
+.calendar-nav{display:flex;gap:8px}
+.cal-nav-btn{background:var(--card2);border:1px solid var(--border);color:var(--muted);border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:.85rem;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.cal-nav-btn:hover{border-color:var(--accent);color:var(--accent)}
+.calendar-weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
+.cal-wd{text-align:center;font-size:.7rem;color:var(--muted);font-weight:600}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-day{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.78rem;border:1px solid transparent;background:var(--card2);transition:all .15s}
+.cal-day.empty{background:transparent;border-color:transparent;cursor:default}
+.cal-day.today{border-color:var(--accent);background:rgba(108,99,255,.1)}
+.cal-day.studied{background:rgba(67,217,173,.15);border-color:var(--green)}
+.cal-day .day-num{font-weight:600}
+.cal-day.studied .day-num{color:var(--green)}
+.cal-streak{display:flex;gap:16px;margin-top:12px}
+.cal-streak-item{font-size:.78rem;color:var(--muted)}
+.cal-streak-item span{color:var(--accent2);font-weight:700}
+.recent-words{display:flex;flex-wrap:wrap;gap:6px}
+.recent-word{display:inline-block;padding:4px 12px;background:var(--card);border:1px solid var(--border);border-radius:20px;font-size:.8rem;cursor:pointer;transition:all .15s}
+.recent-word:hover{border-color:var(--accent);color:var(--accent)}
+.no-words-hint{font-size:.82rem;color:var(--muted);padding:6px 0}
+.share-banner{background:linear-gradient(135deg,rgba(108,99,255,.15),rgba(72,207,173,.1));border:1px solid rgba(108,99,255,.3);border-radius:12px;padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:14px}
+.share-banner-text{flex:1}
+.share-banner-title{font-size:.88rem;font-weight:700}
+.share-banner-desc{font-size:.75rem;color:var(--muted);margin-top:2px}
+.share-banner-btn{padding:8px 16px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s}
+.share-banner-btn:hover{background:#5a52e0}
+.mode-row{display:flex;gap:8px;margin-bottom:18px}
+.mode-btn{flex:1;padding:9px;border-radius:10px;border:2px solid var(--border);background:var(--card);cursor:pointer;text-align:center;font-size:.82rem;font-weight:600;color:var(--muted);transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px}
+.mode-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(108,99,255,.1)}
+.fc-wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+.fc-progress{width:100%;max-width:600px}
+.fc-progress-text{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:6px}
+.fc-card-container{width:100%;max-width:600px;perspective:1000px}
+.fc-card{width:100%;min-height:340px;background:var(--card);border:1px solid var(--border);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;cursor:pointer;user-select:none;position:relative;transition:transform .15s,box-shadow .15s}
+.fc-card:hover{transform:scale(1.003);box-shadow:0 0 30px rgba(108,99,255,.12)}
+.fc-word{font-size:2.4rem;font-weight:800;letter-spacing:.04em}
+.fc-phonetic{font-size:.9rem;color:var(--muted);margin-top:8px;min-height:1.4em}
+.fc-pos-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.fc-pos-badge{font-size:.75rem;color:var(--accent);background:rgba(108,99,255,.15);padding:3px 10px;border-radius:20px}
+.fc-freq-badge{position:absolute;top:12px;left:14px;font-size:.7rem;padding:3px 10px;border-radius:20px;font-weight:700}
+.fc-freq-badge.high{background:rgba(255,107,107,.2);color:var(--red)}
+.fc-freq-badge.mid{background:rgba(255,159,67,.2);color:var(--orange)}
+.fc-freq-badge.low{background:rgba(72,207,173,.15);color:var(--accent2)}
+.fc-meanings,.fc-example,.fc-example-src,.fc-collocation,.fc-tip{margin-top:12px;width:100%;display:none;text-align:center}
+.fc-meaning-item{padding:6px 0;border-bottom:1px solid rgba(45,49,84,.4);font-size:.95rem;color:var(--accent2)}
+.fc-meaning-item:last-child{border-bottom:none}
+.fc-example{font-size:.8rem;color:var(--muted);font-style:italic;max-width:480px;line-height:1.6}
+.fc-example-src{font-size:.7rem;color:var(--accent);margin-top:4px}
+.fc-collocation{font-size:.78rem;color:var(--yellow)}
+.fc-tip{font-size:.72rem;color:var(--warn);margin-top:8px;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.2);padding:6px 10px;border-radius:8px}
+.fc-card.flipped .fc-meanings,.fc-card.flipped .fc-example,.fc-card.flipped .fc-example-src,.fc-card.flipped .fc-collocation,.fc-card.flipped .fc-tip{display:block}
+.fc-hint{font-size:.75rem;color:var(--muted);margin-top:12px;opacity:.7}
+.fc-speak-btn{position:absolute;top:12px;right:14px;background:rgba(108,99,255,.15);border:1px solid var(--border);color:var(--accent);border-radius:50%;width:34px;height:34px;font-size:.95rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.fc-speak-btn:hover{background:var(--accent);color:#fff}
+.fc-speak-btn.speaking{animation:pulse-ring .6s ease-in-out infinite alternate;color:var(--accent2);border-color:var(--accent2)}
+@keyframes pulse-ring{from{box-shadow:0 0 0 0 rgba(72,207,173,.4)}to{box-shadow:0 0 0 6px rgba(72,207,173,0)}}
+.fc-btns{display:flex;gap:8px;width:100%;max-width:600px}
+.fc-btn{flex:1;padding:12px 6px;border-radius:12px;border:2px solid;font-size:.82rem;font-weight:700;cursor:pointer;transition:all .15s;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px}
+.fc-btn:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.fc-btn:active{transform:translateY(0) scale(0.98)}
+.fc-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.fc-btn.fuzzy{border-color:var(--orange);color:var(--orange)}.fc-btn.fuzzy:hover:not(:disabled){background:var(--orange);color:#111}
+.fc-btn.remember{border-color:#7ecf7e;color:#7ecf7e}.fc-btn.remember:hover:not(:disabled){background:#7ecf7e;color:#111}
+.fc-btn .btn-emoji{font-size:1.2rem}
+.fc-btn .btn-label{font-size:.72rem}
+.fc-btns-hidden{display:none!important}
+.fc-add-row{width:100%;max-width:600px;display:flex;justify-content:center}
+.fc-add-btn{padding:7px 20px;border-radius:20px;border:1.5px dashed var(--border);background:transparent;color:var(--muted);font-size:.8rem;cursor:pointer;transition:all .2s}
+.fc-add-btn:hover{border-color:var(--accent2);color:var(--accent2);background:rgba(72,207,173,.08)}
+.fc-add-btn.added{border-style:solid;border-color:var(--accent2);color:var(--accent2);background:rgba(72,207,173,.12)}
+.fc-empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.fc-empty .big-icon{font-size:3.5rem;margin-bottom:14px}
+.fc-empty h3{font-size:1.1rem;color:var(--text);margin-bottom:8px}
+@keyframes cardFlipIn{from{opacity:0;transform:rotateY(10deg) scale(0.95)}to{opacity:1;transform:none}}
+.fc-card.animate-in{animation:cardFlipIn .35s ease forwards}
+.prog-bar{height:5px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.reinforce-card{width:100%;max-width:600px;background:linear-gradient(135deg,rgba(108,99,255,.07),rgba(72,207,173,.06));border:1px solid rgba(108,99,255,.3);border-radius:20px;padding:22px 24px;position:relative;display:flex;flex-direction:column;gap:14px}
+.reinforce-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--warn);display:flex;align-items:center;gap:5px}
+.reinforce-section{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:12px 14px}
+.reinforce-section-title{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.reinforce-sentence{font-size:1rem;line-height:1.8;color:var(--text);margin-bottom:6px}
+.reinforce-sentence .hl,.reinforce-sentence b.hl{color:var(--accent2);font-weight:800}
+.reinforce-cn{font-size:.82rem;color:var(--muted);line-height:1.6;border-left:3px solid var(--border);padding-left:9px;margin-top:6px}
+.reinforce-src{font-size:.68rem;color:var(--accent);margin-top:4px}
+.reinforce-tag{display:inline-block;font-size:.68rem;padding:2px 8px;border-radius:20px;background:rgba(255,212,59,.1);color:var(--yellow);border:1px solid rgba(255,212,59,.2)}
+.reinforce-speak-btn{position:absolute;top:14px;right:14px;background:rgba(72,207,173,.12);border:1px solid rgba(72,207,173,.3);color:var(--accent2);border-radius:50%;width:32px;height:32px;font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.reinforce-speak-btn:hover{background:var(--accent2);color:#111}
+.memory-hints-box{display:flex;flex-direction:column;gap:8px}
+.memory-hint-item{display:flex;gap:8px;align-items:flex-start;font-size:.82rem;line-height:1.5;color:var(--text)}
+.memory-hint-icon{font-size:.95rem;flex-shrink:0;margin-top:1px}
+.memory-hint-text{flex:1}
+.reinforce-btns-row{display:flex;gap:8px;align-items:center;margin-top:4px}
+.reinforce-next-btn{flex:1;padding:13px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:.9rem;font-weight:700;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px}
+.reinforce-next-btn:hover{background:#5a52e0;transform:translateY(-1px)}
+.reinforce-add2-btn{padding:11px 14px;border-radius:10px;border:1.5px dashed var(--border);background:transparent;color:var(--muted);font-size:.82rem;cursor:pointer;transition:all .2s;white-space:nowrap}
+.reinforce-add2-btn:hover{border-color:var(--accent2);color:var(--accent2)}
+.reinforce-add2-btn.added{border-style:solid;border-color:var(--accent2);color:var(--accent2);background:rgba(72,207,173,.1)}
+.wl-toolbar{display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.wl-search{flex:1;min-width:140px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:.85rem;outline:none}
+.wl-search:focus{border-color:var(--accent)}
+.wl-filter{padding:6px 11px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:.78rem;cursor:pointer;transition:all .15s;white-space:nowrap}
+.wl-filter.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.wl-count{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.word-table{width:100%;border-collapse:collapse}
+.word-table th{text-align:left;padding:8px 10px;font-size:.72rem;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap}
+.word-table td{padding:8px 10px;border-bottom:1px solid rgba(45,49,84,.4);font-size:.85rem;vertical-align:middle}
+.word-table tr:hover td{background:rgba(108,99,255,.04)}
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:.68rem;font-weight:700}
+.badge.new{background:rgba(108,99,255,.18);color:var(--accent)}
+.badge.learning{background:rgba(255,212,59,.14);color:var(--yellow)}
+.badge.review{background:rgba(72,207,173,.13);color:var(--accent2)}
+.badge.known{background:rgba(67,217,173,.14);color:var(--green)}
+.badge.error{background:rgba(255,107,107,.15);color:var(--red)}
+.mark-btn{padding:3px 8px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.7rem;cursor:pointer;transition:all .15s;white-space:nowrap}
+.mark-btn:hover{border-color:var(--green);color:var(--green)}
+.mark-btn.marked{background:rgba(67,217,173,.14);color:var(--green);border-color:var(--green)}
+.pagination{display:flex;gap:5px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.page-btn{padding:4px 10px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;font-size:.78rem;transition:all .15s}
+.page-btn:hover,.page-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.error-book-section{background:var(--card);border:1px solid rgba(255,107,107,.3);border-radius:var(--radius);padding:18px;margin-bottom:20px}
+.error-book-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.error-book-title{font-size:1rem;font-weight:700;color:var(--red);display:flex;align-items:center;gap:8px}
+.error-book-count{font-size:.78rem;color:var(--muted)}
+.error-words-list{display:flex;flex-wrap:wrap;gap:8px}
+.error-word-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.25);border-radius:20px;font-size:.82rem;cursor:pointer;transition:all .15s}
+.error-word-tag:hover{background:rgba(255,107,107,.2);border-color:var(--red)}
+.error-word-tag .ew-status{font-size:.68rem;padding:1px 5px;border-radius:8px}
+.error-word-tag .ew-status.forgot{background:rgba(255,107,107,.2);color:var(--red)}
+.error-word-tag .ew-status.fuzzy{background:rgba(255,159,67,.2);color:var(--orange)}
+.error-book-empty{font-size:.82rem;color:var(--muted);text-align:center;padding:12px}
+.setting-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(45,49,84,.3);gap:16px}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:.88rem;font-weight:600}
+.setting-desc{font-size:.72rem;color:var(--muted);margin-top:3px}
+.setting-input{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:.85rem;width:85px;text-align:center;outline:none}
+.setting-input:focus{border-color:var(--accent)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btn-primary{padding:9px 18px;border-radius:9px;border:none;background:var(--accent);color:#fff;cursor:pointer;font-size:.82rem;font-weight:700;transition:all .15s}
+.btn-primary:hover{background:#5a52e0}
+.btn-success{padding:9px 18px;border-radius:9px;border:none;background:var(--green);color:#111;cursor:pointer;font-size:.82rem;font-weight:700;transition:all .15s}
+.btn-success:hover{background:#33c49a}
+.btn-danger{padding:9px 18px;border-radius:9px;border:1px solid var(--warn);background:rgba(255,107,107,.1);color:var(--warn);cursor:pointer;font-size:.82rem;font-weight:700;transition:all .15s}
+.btn-danger:hover{background:var(--warn);color:#fff}
+.btn-outline{padding:9px 18px;border-radius:9px;border:1.5px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:.82rem;font-weight:600;transition:all .15s}
+.btn-outline:hover{border-color:var(--accent2);color:var(--accent2)}
+.ebbinghaus-table{width:100%;border-collapse:collapse;margin-top:10px}
+.ebbinghaus-table td{padding:6px 10px;border-bottom:1px solid rgba(45,49,84,.25);font-size:.82rem}
+.wordbook-selector{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+.wb-sel-card{background:var(--card2);border:2px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:all .2s}
+.wb-sel-card.selected{border-color:var(--accent);background:rgba(108,99,255,.1)}
+.wb-sel-card:hover{border-color:var(--accent)}
+.wb-sel-icon{font-size:1.4rem;margin-bottom:6px}
+.wb-sel-name{font-size:.88rem;font-weight:700}
+.wb-sel-count{font-size:.7rem;color:var(--muted);margin-top:2px}
+.ach-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.ach-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;transition:all .2s}
+.ach-card.unlocked{border-color:rgba(108,99,255,.4);background:rgba(108,99,255,.06)}
+.ach-card.locked{opacity:.5;filter:grayscale(1)}
+.ach-card-icon{font-size:2.4rem}
+.ach-card-name{font-size:.88rem;font-weight:700}
+.ach-card.unlocked .ach-card-name{color:#a78bfa}
+.ach-card-desc{font-size:.72rem;color:var(--muted);line-height:1.4}
+.ach-card-date{font-size:.68rem;color:var(--accent);margin-top:4px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--border);padding:8px 20px;border-radius:20px;font-size:.82rem;pointer-events:none;opacity:0;transition:opacity .3s;z-index:9998;white-space:nowrap}
+.toast.show{opacity:1}
+@media(max-width:600px){
+.today-tasks{grid-template-columns:1fr 1fr 1fr;gap:8px}
+.task-num{font-size:1.6rem}
+.fc-word{font-size:1.8rem}
+.nav-tab{padding:5px 8px;font-size:.75rem}
+.nav-tab .tab-icon{display:none}
+.fc-btns{flex-wrap:wrap}
+.fc-btn{min-width:48%}
+.wb-grid{grid-template-columns:1fr}
+.ach-grid{grid-template-columns:1fr 1fr}
+.goal-grid{grid-template-columns:repeat(3,1fr)}
+.hero-pct{font-size:2rem}
 }
 </style>
 </head>
 <body>
 
-<!-- ══ SPLASH SCREEN ══ -->
 <div id="splash">
   <div class="splash-logo">📚</div>
   <div class="splash-title">单词训练营</div>
-  <div class="splash-sub">艾宾浩斯背词法 · 科学抗遗忘</div>
+  <div class="splash-sub">高考词汇 · 艾宾浩斯背词法</div>
   <div class="splash-bar"><div class="splash-bar-fill" id="splash-bar" style="width:0%"></div></div>
   <div class="splash-msg" id="splash-msg">正在加载…</div>
 </div>
 
-<!-- ══ ONBOARDING ══ -->
 <div id="onboarding">
   <div class="ob-header">
     <div class="ob-step-label" id="ob-step-label">步骤 1 / 3</div>
     <div class="ob-title" id="ob-title">选择你的词库</div>
     <div class="ob-desc" id="ob-desc">不同考试对应不同词汇量，选对词库学习效率翻倍。</div>
   </div>
-  <div class="ob-dots" id="ob-dots">
-    <div class="ob-dot active" id="dot-0"></div>
-    <div class="ob-dot" id="dot-1"></div>
-    <div class="ob-dot" id="dot-2"></div>
-  </div>
+  <div class="ob-dots" id="ob-dots"><div class="ob-dot active" id="dot-0"></div><div class="ob-dot" id="dot-1"></div><div class="ob-dot" id="dot-2"></div></div>
   <div class="ob-body" id="ob-body"></div>
   <div class="ob-nav">
     <button class="ob-nav-prev" id="ob-prev" onclick="obPrev()" style="visibility:hidden">上一步</button>
@@ -361,7 +328,6 @@ nav { display: flex; align-items: center; gap: 8px; padding: 14px 20px; backgrou
   </div>
 </div>
 
-<!-- ══ ACHIEVEMENT POPUP ══ -->
 <div id="ach-popup">
   <div class="ach-pop-icon" id="ach-pop-icon">🏆</div>
   <div class="ach-pop-title">🎉 解锁成就</div>
@@ -370,119 +336,111 @@ nav { display: flex; align-items: center; gap: 8px; padding: 14px 20px; backgrou
   <button class="ach-pop-btn" onclick="closeAchPopup()">太棒了！</button>
 </div>
 
-<!-- ══ MAIN APP ══ -->
+<div id="complete-modal">
+  <div class="complete-icon">🎉</div>
+  <div class="complete-title" id="complete-title">今日任务完成！</div>
+  <div class="complete-desc" id="complete-desc">太厉害了，继续保持！</div>
+  <div class="complete-stats" id="complete-stats"></div>
+  <button class="complete-btn" onclick="closeCompleteModal()">返回首页</button>
+</div>
+
+<div id="user-modal">
+  <div class="login-card">
+    <div class="login-logo">📚</div>
+    <div class="login-title">欢迎使用单词训练营</div>
+    <div class="login-sub">输入你的名字，下次回来继续学习</div>
+    <div class="login-hint">已有账号？直接输入名字登录</div>
+    <input class="login-input" id="login-username" type="text" placeholder="输入用户名，如：小明" maxlength="20" autocomplete="off">
+    <button class="login-btn" onclick="doLogin()">开始学习 →</button>
+    <div class="login-tip">你的学习记录会保存在本地，换设备需手动导出</div>
+  </div>
+</div>
+
 <div id="app">
   <nav>
-    <div class="nav-title">
-      📚 单词训练营
-      <span class="nav-book" id="nav-book"></span>
-    </div>
+    <div class="nav-title">📚 单词训练营<span class="nav-book" id="nav-book"></span></div>
     <span class="word-count-badge" id="nav-word-count"></span>
+    <div class="user-bar" id="user-bar"><span class="user-name" id="user-name-display"></span><button class="user-logout-btn" onclick="logoutUser()">退出</button></div>
     <button class="nav-tab active" onclick="showPage('dashboard')"><span class="tab-icon">🏠</span>首页</button>
     <button class="nav-tab" onclick="showPage('flashcard')"><span class="tab-icon">📖</span>闪卡</button>
     <button class="nav-tab" onclick="showPage('wordlist')"><span class="tab-icon">📋</span>词库</button>
     <button class="nav-tab" onclick="showPage('achievements')"><span class="tab-icon">🏅</span>成就</button>
+    <button class="nav-tab error-tab" id="nav-error-tab" onclick="showPage('errorbook')"><span class="tab-icon">📝</span>错词本</button>
     <button class="nav-tab" onclick="showPage('settings')"><span class="tab-icon">⚙️</span>设置</button>
   </nav>
 
-  <!-- DASHBOARD -->
   <div id="page-dashboard" class="page active">
-    <div class="stats-row" id="stats-row"></div>
-
-    <!-- Share banner (only show if not shared today) -->
-    <div class="share-banner" id="share-banner">
-      <div class="share-banner-text">
-        <div class="share-banner-title">📤 分享给好友，一起背单词！</div>
-        <div class="share-banner-desc">你已坚持学习 <span id="share-streak">0</span> 天，词汇掌握率 <span id="share-pct">0</span>%</div>
+    <div class="hero-card">
+      <div class="hero-greeting" id="hero-greeting">下午好，继续加油！</div>
+      <div class="hero-title">今日学习</div>
+      <div class="hero-progress">
+        <div class="hero-pct" id="hero-pct">0%</div>
+        <div class="hero-bar-wrap">
+          <div class="hero-bar"><div class="hero-bar-fill" id="hero-bar-fill" style="width:0%"></div></div>
+          <div class="hero-meta"><span>词汇掌握进度</span><span id="hero-meta-right"></span></div>
+        </div>
       </div>
-      <button class="share-banner-btn" onclick="shareApp()">立即分享</button>
+      <button class="hero-btn" id="hero-btn" onclick="heroBtnClick()">开始今日学习</button>
     </div>
-
+    <div class="today-tasks">
+      <div class="task-card" id="task-new" onclick="goFlashcard('new')"><div class="task-num" id="task-new-num">20</div><div class="task-label">📖 新词待学</div><div class="task-sub">目标 20 词/天</div></div>
+      <div class="task-card" id="task-review" onclick="goFlashcard('review')"><div class="task-num" id="task-review-num">0</div><div class="task-label">🔄 待复习</div><div class="task-sub">艾宾浩斯安排</div></div>
+      <div class="task-card" id="task-error" onclick="goFlashcard('error')"><div class="task-num" id="task-error-num">0</div><div class="task-label">📝 错词复习</div><div class="task-sub">标记为模糊的词</div></div>
+    </div>
     <div class="section-title">🏅 我的成就</div>
     <div id="ach-strip-area"></div>
-
-    <div class="section-title">📅 今日任务</div>
-    <div class="today-box">
-      <div class="today-header">
-        <div class="today-title">今日学习</div>
-        <div class="today-date" id="today-date"></div>
-      </div>
-      <div class="task-row" id="task-row"></div>
+    <div class="calendar-card">
+      <div class="calendar-header"><div class="calendar-month" id="cal-month"></div><div class="calendar-nav"><button class="cal-nav-btn" onclick="calNav(-1)">‹</button><button class="cal-nav-btn" onclick="calNav(1)">›</button></div></div>
+      <div class="calendar-weekdays"><div class="cal-wd">一</div><div class="cal-wd">二</div><div class="cal-wd">三</div><div class="cal-wd">四</div><div class="cal-wd">五</div><div class="cal-wd">六</div><div class="cal-wd">日</div></div>
+      <div class="calendar-grid" id="cal-grid"></div>
+      <div class="cal-streak"><div class="cal-streak-item">连续打卡：<span id="cal-streak-cont">0</span> 天</div><div class="cal-streak-item">累计打卡：<span id="cal-streak-total">0</span> 天</div></div>
     </div>
-
-    <div class="section-title">📊 总掌握进度</div>
-    <div class="prog-wrap">
-      <div class="prog-label"><span>掌握率</span><span id="prog-pct">0%</span></div>
-      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
-    </div>
-
-    <div class="section-title">📅 最近 35 天打卡</div>
-    <div class="plan-grid" id="plan-grid"></div>
-
-    <div class="section-title" style="margin-top:6px">最近学过的词</div>
+    <div class="section-title">最近学过的词</div>
     <div id="recent-words"></div>
   </div>
 
-  <!-- FLASHCARD -->
   <div id="page-flashcard" class="page">
     <div class="mode-row">
-      <button class="mode-btn active" id="mode-new"    onclick="setMode('new')">📖 学新词</button>
-      <button class="mode-btn"        id="mode-review" onclick="setMode('review')">🔄 复习</button>
-      <button class="mode-btn"        id="mode-all"    onclick="setMode('all')">🌊 全部</button>
+      <button class="mode-btn active" id="mode-new" onclick="setMode('new')">📖 学新词</button>
+      <button class="mode-btn" id="mode-review" onclick="setMode('review')">🔄 复习</button>
+      <button class="mode-btn" id="mode-error" onclick="setMode('error')">📝 错词</button>
+      <button class="mode-btn" id="mode-all" onclick="setMode('all')">🌊 全部</button>
     </div>
     <div class="fc-wrap" id="fc-wrap"></div>
   </div>
 
-  <!-- WORD LIST -->
   <div id="page-wordlist" class="page">
     <div class="wl-toolbar">
       <input class="wl-search" id="wl-search" placeholder="搜索单词…" oninput="wlPage=0;renderWordList()">
-      <button class="wl-filter active" id="filter-all"      onclick="setFilter('all')">全部</button>
-      <button class="wl-filter"        id="filter-new"      onclick="setFilter('new')">未学</button>
-      <button class="wl-filter"        id="filter-learning" onclick="setFilter('learning')">学习中</button>
-      <button class="wl-filter"        id="filter-review"   onclick="setFilter('review')">巩固中</button>
-      <button class="wl-filter"        id="filter-known"    onclick="setFilter('known')">已掌握</button>
+      <button class="wl-filter active" id="filter-all" onclick="setFilter('all')">全部</button>
+      <button class="wl-filter" id="filter-new" onclick="setFilter('new')">未学</button>
+      <button class="wl-filter" id="filter-learning" onclick="setFilter('learning')">学习中</button>
+      <button class="wl-filter" id="filter-review" onclick="setFilter('review')">巩固中</button>
+      <button class="wl-filter" id="filter-known" onclick="setFilter('known')">已掌握</button>
+      <button class="wl-filter" id="filter-error" onclick="setFilter('error')">错词</button>
       <span class="wl-count" id="wl-count"></span>
     </div>
-    <div style="overflow-x:auto">
-      <table class="word-table">
-        <thead><tr><th>#</th><th>单词</th><th>词性</th><th>释义</th><th>状态</th><th>操作</th></tr></thead>
-        <tbody id="word-tbody"></tbody>
-      </table>
-    </div>
+    <div style="overflow-x:auto"><table class="word-table"><thead><tr><th>#</th><th>单词</th><th>词性</th><th>释义</th><th>状态</th><th>操作</th></tr></thead><tbody id="word-tbody"></tbody></table></div>
     <div class="pagination" id="wl-pagination"></div>
   </div>
 
-  <!-- ACHIEVEMENTS -->
-  <div id="page-achievements" class="page">
-    <div class="section-title">🏅 成就墙</div>
-    <div class="ach-grid" id="ach-grid"></div>
+  <div id="page-errorbook" class="page">
+    <div class="error-book-section">
+      <div class="error-book-header"><div class="error-book-title">📝 错词本</div><div class="error-book-count" id="error-book-count"></div></div>
+      <div id="error-words-area"></div>
+    </div>
+    <button class="btn-primary" onclick="reviewErrorWords()">复习全部错词</button>
   </div>
 
-  <!-- SETTINGS -->
+  <div id="page-achievements" class="page"><div class="section-title">🏅 成就墙</div><div class="ach-grid" id="ach-grid"></div></div>
+
   <div id="page-settings" class="page">
     <div class="section-title">📚 词库选择</div>
-    <div class="setting-card">
-      <p style="font-size:.8rem;color:var(--muted);margin-bottom:12px">切换词库后，学习进度会保留，新词库会从第一个词开始。</p>
-      <div class="wordbook-selector" id="wordbook-selector"></div>
-    </div>
-
+    <div class="setting-card"><p style="font-size:.8rem;color:var(--muted);margin-bottom:12px">切换词库后，学习进度会保留，新词库会从第一个词开始。</p><div class="wordbook-selector" id="wordbook-selector"></div></div>
     <div class="section-title" style="margin-top:20px">⚙️ 学习设置</div>
     <div class="setting-card">
-      <div class="setting-row">
-        <div>
-          <div class="setting-label">每日新词数量</div>
-          <div class="setting-desc">建议 15–30 词/天</div>
-        </div>
-        <input class="setting-input" id="set-new-per-day" type="number" min="5" max="100" value="20">
-      </div>
-      <div class="setting-row">
-        <div>
-          <div class="setting-label">计划开始日期</div>
-          <div class="setting-desc">从哪天开始使用本应用</div>
-        </div>
-        <input class="setting-input" id="set-start-date" type="date" style="width:140px">
-      </div>
+      <div class="setting-row"><div><div class="setting-label">每日新词数量</div><div class="setting-desc">建议 15–30 词/天</div></div><input class="setting-input" id="set-new-per-day" type="number" min="5" max="100" value="20"></div>
+      <div class="setting-row"><div><div class="setting-label">计划开始日期</div><div class="setting-desc">从哪天开始使用本应用</div></div><input class="setting-input" id="set-start-date" type="date" style="width:140px"></div>
     </div>
     <div class="btn-row">
       <button class="btn-primary" onclick="saveSettings()">💾 保存设置</button>
@@ -491,27 +449,19 @@ nav { display: flex; align-items: center; gap: 8px; padding: 14px 20px; backgrou
       <button class="btn-danger" onclick="resetProgress()">🗑 重置进度</button>
     </div>
     <input type="file" id="import-file" accept=".json" style="display:none" onchange="doImport(this)">
-
     <div class="section-title" style="margin-top:28px">🧠 艾宾浩斯复习说明</div>
     <div class="setting-card">
       <p style="font-size:.82rem;color:var(--muted);margin-bottom:10px">系统根据你的作答质量自动安排下次复习时间：</p>
       <table class="ebbinghaus-table">
-        <tr><td>😕 忘了</td><td style="color:var(--warn)">退一阶，尽早复习</td></tr>
-        <tr><td>😰 模糊 → 阶段 1</td><td style="color:var(--yellow)">1 天后</td></tr>
-        <tr><td>😊 记得 → 阶段 2</td><td style="color:var(--yellow)">2 天后</td></tr>
-        <tr><td>😊 记得 → 阶段 3</td><td style="color:var(--yellow)">4 天后</td></tr>
-        <tr><td>😊 记得 → 阶段 4</td><td style="color:var(--yellow)">7 天后</td></tr>
-        <tr><td>😊 记得 → 阶段 5</td><td style="color:var(--yellow)">15 天后</td></tr>
-        <tr><td>😊 记得 → 阶段 6</td><td style="color:var(--yellow)">30 天后</td></tr>
-        <tr><td>🌟 很熟</td><td style="color:var(--green)">✅ 标记为已掌握</td></tr>
+        <tr><td>😰 模糊</td><td style="color:var(--orange)">明天再复习一遍</td></tr>
+        <tr><td>😊 记得</td><td style="color:#7ecf7e">→ 2→4→7→15→30 天间隔</td></tr>
       </table>
     </div>
-
     <div class="section-title" style="margin-top:20px">ℹ️ 关于</div>
     <div class="setting-card">
-      <div class="setting-row"><div><div class="setting-label">当前版本</div></div><div style="color:var(--muted);font-size:.82rem">v1.0 公开版</div></div>
-      <div class="setting-row"><div><div class="setting-label">数据存储</div></div><div style="color:var(--muted);font-size:.82rem">本地浏览器（localStorage）</div></div>
-      <div class="setting-row"><div><div class="setting-label">词库来源</div></div><div style="color:var(--muted);font-size:.82rem" id="source-info"></div></div>
+      <div class="setting-row"><div class="setting-label">当前版本</div><div style="color:var(--muted);font-size:.82rem">v2.0 高考词汇版</div></div>
+      <div class="setting-row"><div class="setting-label">数据存储</div><div style="color:var(--muted);font-size:.82rem">本地浏览器（localStorage）</div></div>
+      <div class="setting-row"><div class="setting-label">词库来源</div><div style="color:var(--muted);font-size:.82rem" id="source-info"></div></div>
     </div>
   </div>
 </div>
@@ -519,1184 +469,535 @@ nav { display: flex; align-items: center; gap: 8px; padding: 14px 20px; backgrou
 <div class="toast" id="toast"></div>
 
 <script>
-// ═══════════════════════════════════════════════════════════════
-//  CORE — 内置词库（133 核心词汇，可替换）
-// ═══════════════════════════════════════════════════════════════
-const BUILTIN_WORDS_RAW = [
-  ["abandon","v.","放弃；遗弃","He abandoned the plan after careful consideration."],
-  ["ability","n.","能力；才能","She has great ability to learn languages quickly."],
-  ["abnormal","adj.","反常的；异常的","Abnormal weather patterns have become more frequent."],
-  ["aboard","adv./prep.","在船/飞机上","Welcome aboard! We will depart shortly."],
-  ["abolish","v.","废除（法律、制度）","Many countries have abolished the death penalty."],
-  ["absorb","v.","吸收；理解","Plants absorb water and nutrients from the soil."],
-  ["abundant","adj.","丰富的；大量的","There is abundant evidence to support this theory."],
-  ["achieve","v.","取得；实现","Hard work helps you achieve your goals."],
-  ["adapt","v.","适应；改编","It takes time to adapt to a new environment."],
-  ["adequate","adj.","足够的；合适的","Adequate preparation is key to success."],
-  ["adjust","v.","调整；适应","Please adjust the volume to a comfortable level."],
-  ["admit","v.","承认；允许进入","He admitted making a mistake in the report."],
-  ["advance","v./n.","前进；进步","Technology has advanced rapidly in recent years."],
-  ["advantage","n.","优势；好处","Regular reading has many advantages for students."],
-  ["affect","v.","影响","Climate change affects ecosystems worldwide."],
-  ["aggressive","adj.","进取的；侵略性的","An aggressive marketing strategy boosted sales."],
-  ["allow","v.","允许","Smoking is not allowed in public buildings."],
-  ["ambition","n.","雄心；抱负","His ambition is to become a successful entrepreneur."],
-  ["analyze","v.","分析","Scientists analyze data to draw conclusions."],
-  ["ancient","adj.","古老的；古代的","Ancient Chinese civilization dates back thousands of years."],
-  ["anxious","adj.","焦虑的；渴望的","Students often feel anxious before exams."],
-  ["apparent","adj.","明显的","It is apparent that she has been crying."],
-  ["appreciate","v.","感激；欣赏","I truly appreciate your help during this difficult time."],
-  ["appropriate","adj.","适当的","Please use appropriate language in formal settings."],
-  ["attempt","v./n.","尝试","She made every attempt to finish the project on time."],
-  ["attitude","n.","态度","A positive attitude helps overcome challenges."],
-  ["attract","v.","吸引","The festival attracts thousands of visitors every year."],
-  ["aware","adj.","意识到的","Young people should be aware of environmental issues."],
-  ["barrier","n.","障碍","Language barriers can make international travel difficult."],
-  ["benefit","n./v.","好处；使受益","Regular exercise benefits both physical and mental health."],
-  ["brilliant","adj.","聪明的；灿烂的","The scientist made a brilliant discovery."],
-  ["capable","adj.","有能力的","She is capable of handling difficult situations."],
-  ["challenge","n./v.","挑战","Every challenge is an opportunity to grow stronger."],
-  ["circumstance","n.","情况","Under the circumstances, we made the best decision possible."],
-  ["commit","v.","承诺；犯（罪）","He committed himself to finishing the task by Friday."],
-  ["communicate","v.","沟通","Good communication skills are essential in the workplace."],
-  ["community","n.","社区","The local community organized a cleanup event."],
-  ["complex","adj./n.","复杂的；综合体","The issue is more complex than it appears at first glance."],
-  ["concentrate","v.","专注；集中","It is hard to concentrate in a noisy environment."],
-  ["contribute","v.","贡献","Everyone can contribute to making the world a better place."],
-  ["convince","v.","说服","She convinced her parents to let her study abroad."],
-  ["courage","n.","勇气","It takes courage to speak up for what you believe in."],
-  ["creative","adj.","有创造力的","Creative thinking is highly valued in modern businesses."],
-  ["critical","adj.","批判的；关键的","Critical thinking helps us evaluate information objectively."],
-  ["culture","n.","文化","Chinese culture has a rich history spanning thousands of years."],
-  ["damage","n./v.","损害","The flood caused extensive damage to the region."],
-  ["debate","n./v.","辩论","The debate about climate change continues worldwide."],
-  ["decline","v./n.","下降；拒绝","The company saw a decline in sales during the pandemic."],
-  ["dedicate","v.","献身","She dedicated her life to helping others."],
-  ["demonstrate","v.","演示；证明","The experiment demonstrates the principles of physics."],
-  ["develop","v.","发展","Reading widely helps you develop critical thinking skills."],
-  ["dilemma","n.","两难","Parents often face the dilemma of work-life balance."],
-  ["disaster","n.","灾难","The earthquake was one of the worst natural disasters in history."],
-  ["discipline","n./v.","纪律；训练","Self-discipline is the key to achieving long-term goals."],
-  ["discover","v.","发现","Columbus discovered America in 1492."],
-  ["diverse","adj.","多样的","Shanghai is known for its diverse food culture."],
-  ["efficient","adj.","高效的","Electric cars are more efficient than traditional vehicles."],
-  ["eliminate","v.","消除","We must eliminate poverty and inequality in society."],
-  ["emerge","v.","出现","New technologies continue to emerge at a rapid pace."],
-  ["emotion","n.","情感","Learning to manage emotions is an important life skill."],
-  ["emphasize","v.","强调","The teacher emphasized the importance of daily practice."],
-  ["enable","v.","使能够","Technology enables us to connect with people worldwide."],
-  ["encourage","v.","鼓励","Teachers should encourage students to ask questions."],
-  ["ensure","v.","确保","Please ensure all doors are locked before leaving."],
-  ["enthusiasm","n.","热情","Her enthusiasm for learning is contagious."],
-  ["environment","n.","环境","Protecting the environment is everyone's responsibility."],
-  ["evaluate","v.","评价","Teachers evaluate student progress through assessments."],
-  ["eventually","adv.","最终","Hard work eventually leads to success."],
-  ["evidence","n.","证据","There is strong evidence that exercise improves mental health."],
-  ["exaggerate","v.","夸大","It is easy to exaggerate when telling a story."],
-  ["expand","v.","扩大","The company plans to expand its operations overseas."],
-  ["explore","v.","探索","Children love to explore the world around them."],
-  ["factor","n.","因素","Hard work is the most important factor in achieving success."],
-  ["flexible","adj.","灵活的","A flexible schedule allows for better work-life balance."],
-  ["forgive","v.","原谅","It is important to forgive others for your own peace of mind."],
-  ["foundation","n.","基础","Education is the foundation of a successful society."],
-  ["freedom","n.","自由","Freedom of speech is a fundamental human right."],
-  ["fundamental","adj.","基本的","Reading is a fundamental skill for lifelong learning."],
-  ["generate","v.","产生","Solar energy can generate electricity without pollution."],
-  ["global","adj.","全球的","Global warming is one of the most serious challenges we face."],
-  ["grateful","adj.","感激的","We should be grateful for the opportunities we have."],
-  ["guarantee","v./n.","保证","No one can guarantee success, but effort increases the chances."],
-  ["impact","n./v.","影响","Social media has a significant impact on young people."],
-  ["implement","v.","实施","The government will implement new environmental policies."],
-  ["inspire","v.","激励","Great teachers inspire students to reach their full potential."],
-  ["intelligence","n.","智力；情报","Artificial intelligence is transforming many industries."],
-  ["investigate","v.","调查","The police are investigating the cause of the accident."],
-  ["involve","v.","涉及","The project involves cooperation between multiple departments."],
-  ["justify","v.","证明合理","How can we justify spending so much on space exploration?"],
-  ["maintain","v.","保持；维持","It is important to maintain a healthy lifestyle."],
-  ["manage","v.","管理","Time management is a crucial skill for success."],
-  ["measure","v./n.","测量；措施","The government has taken measures to control pollution."],
-  ["motivate","v.","激励","A good leader motivates team members to do their best."],
-  ["negotiate","v.","谈判","Both parties agreed to negotiate a fair settlement."],
-  ["numerous","adj.","众多的","There are numerous benefits to learning a second language."],
-  ["obstacle","n.","障碍","Lack of funding remains a major obstacle to the project."],
-  ["obtain","v.","获得","Students must obtain permission before leaving early."],
-  ["opportunity","n.","机会","Education creates opportunities for a better future."],
-  ["overcome","v.","克服","With determination, we can overcome any difficulty."],
-  ["participate","v.","参与","All students are encouraged to participate in extracurricular activities."],
-  ["passion","n.","热情","She has a passion for music and plays three instruments."],
-  ["perceive","v.","感知","People perceive things differently based on their experiences."],
-  ["permanent","adj.","永久的","There is no permanent solution to this complex problem."],
-  ["perspective","n.","观点","Try to see the issue from a different perspective."],
-  ["persuade","v.","说服","She persuaded her friends to join her in the volunteer work."],
-  ["potential","n./adj.","潜力；潜在的","Every child has the potential to succeed with the right support."],
-  ["preserve","v.","保护；保存","We must preserve natural resources for future generations."],
-  ["principle","n.","原则","Honesty is one of my core principles."],
-  ["priority","n.","优先","Health should be your top priority in life."],
-  ["promote","v.","促进；晋升","Regular exercise promotes good health."],
-  ["prove","v.","证明","Actions speak louder than words — let me prove it."],
-  ["realize","v.","意识到","Only then did she realize the importance of hard work."],
-  ["recognize","v.","认出；承认","We must recognize the achievements of young scientists."],
-  ["reduce","v.","减少","We can reduce waste by recycling and reusing materials."],
-  ["reflect","v.","反映；思考","Take time to reflect on your experiences and learn from them."],
-  ["represent","v.","代表","The red color represents courage and good luck in Chinese culture."],
-  ["require","v.","需要","The job requires excellent communication skills."],
-  ["resolve","v.","解决","We must resolve conflicts through peaceful dialogue."],
-  ["sacrifice","n./v.","牺牲","Parents often make great sacrifices for their children's education."],
-  ["significant","adj.","重要的","There has been a significant improvement in air quality."],
-  ["strategy","n.","策略","A good strategy is essential for achieving long-term goals."],
-  ["struggle","v./n.","挣扎","The struggle for equality has continued for centuries."],
-  ["transform","v.","改变","Education has the power to transform lives."],
-  ["ultimately","adv.","最终","Ultimately, success depends on your own effort and determination."],
-  ["unique","adj.","独特的","Every person has a unique combination of talents and abilities."],
-  ["valuable","adj.","有价值的","Reading provides valuable knowledge and enjoyment."],
-  ["volunteer","n./v.","志愿者","Many volunteers helped clean up the beach after the storm."],
-  ["wisdom","n.","智慧","Wisdom comes from learning from both success and failure."],
+const GAOKAO_WORDS=[
+{word:"academic",phonetic:"/ˌækəˈdemɪk/",pos:"adj.",meanings:["学术的","学业的"],frequency:"high",example:"According to the survey, students with good communication skills tend to have higher academic achievement.",exampleCn:"根据调查，有良好沟通技巧的学生往往有更高的学业成就。",exampleSrc:"2024上海一模",collocation:"academic performance / academic achievement",tip:"academic 是形容词，不能作动词使用",mnemonic:"词根：ac（向）+ dem（人民）+ ic（…的）→ 学术的"},
+{word:"communicate",phonetic:"/kəˈmjuːnɪkeɪt/",pos:"v.",meanings:["沟通","交流"],frequency:"high",example:"According to the survey, students with good communication skills tend to have higher academic achievement.",exampleCn:"根据调查，有良好沟通技巧的学生往往有更高的学业成就。",exampleSrc:"2024上海一模",collocation:"communicate with / communicate effectively",tip:"communicate 是不及物动词，后接介词 with",mnemonic:"词根：com（共同）+ mun（服务）+ icate → 共同服务 → 沟通交流"},
+{word:"achieve",phonetic:"/əˈtʃiːv/",pos:"v.",meanings:["实现","达到","取得"],frequency:"high",example:"With hard work, you can achieve any goal you set for yourself.",exampleCn:"只要努力，你就能实现自己设定的任何目标。",exampleSrc:"2024上海高考",collocation:"achieve success / achieve goals / achieve one's potential",tip:"achieve 强调通过努力实现目标",mnemonic:"词根：a（向）+ chieve（完成）→ 达到完成 → 实现"},
+{word:"benefit",phonetic:"/ˈbenɪfɪt/",pos:"n./v.",meanings:["好处; 使受益"],frequency:"high",example:"Regular exercise benefits both physical and mental health.",exampleCn:"定期锻炼对身心健康都有好处。",exampleSrc:"2023上海高考",collocation:"benefit from / be of benefit to / mutual benefit",tip:"作名词时常与 of 连用：of great benefit",mnemonic:"词根：bene（好）+ fit（做）→ 做好事 → 好处"},
+{word:"challenge",phonetic:"/ˈtʃælɪndʒ/",pos:"n./v.",meanings:["挑战"],frequency:"high",example:"Every challenge is an opportunity to grow stronger.",exampleCn:"每一次挑战都是变得更强壮的机会。",exampleSrc:"2024上海二模",collocation:"face challenge / meet challenge / challenge sb to do",tip:"challenge 作动词是及物的，直接跟宾语",mnemonic:"谐音：\"查临急\" → 突然来检查 → 挑战"},
+{word:"environment",phonetic:"/ɪnˈvaɪrənmənt/",pos:"n.",meanings:["环境"],frequency:"high",example:"It is our responsibility to protect the natural environment.",exampleCn:"保护自然是我们的责任。",exampleSrc:"2024上海高考",collocation:"natural environment / learning environment / protect environment",tip:"拼写注意：environment 中没有 'i' 在 'ron' 之间",mnemonic:"词根：en（使）+ viron（周围）+ ment → 环境"},
+{word:"contribute",phonetic:"/kənˈtrɪbjuːt/",pos:"v.",meanings:["贡献","投稿"],frequency:"high",example:"Everyone can contribute to making the world a better place.",exampleCn:"每个人都可以为让世界变得更美好出一份力。",exampleSrc:"2023上海一模",collocation:"contribute to / make contributions to",tip:"contribute to = 导致/有助于，to 是介词",mnemonic:"词根：con（共同）+ tribute（给予）→ 共同给予 → 贡献"},
+{word:"significant",phonetic:"/sɪɡˈnɪfɪkənt/",pos:"adj.",meanings:["重要的","显著的"],frequency:"high",example:"There has been a significant improvement in air quality.",exampleCn:"空气质量有了显著改善。",exampleSrc:"2024上海二模",collocation:"significant difference / significant improvement / significant progress",tip:"同义词：important, major, crucial",mnemonic:"词根：sign（标志）+ ific（使）+ ant → 使有标志 → 重要的"},
+{word:"potential",phonetic:"/pəˈtenʃl/",pos:"n./adj.",meanings:["潜力; 潜在的"],frequency:"high",example:"Every child has the potential to succeed with the right support.",exampleCn:"每个孩子在适当的支持下都有成功的潜力。",exampleSrc:"2023上海高考",collocation:"potential customer / potential risk / realize one's potential",tip:"potential 作形容词时不用 very 修饰，用 highly",mnemonic:"词根：potent（有力的）+ ial → 潜在的力量 → 潜力"},
+{word:"opportunity",phonetic:"/ˌɒpəˈtjuːnəti/",pos:"n.",meanings:["机会"],frequency:"high",example:"Education creates opportunities for a better future.",exampleCn:"教育为更美好的未来创造机会。",exampleSrc:"2024上海一模",collocation:"seize opportunity / equal opportunity / career opportunity",tip:"复数 opportunities，注意拼写不要与 possibility 混淆",mnemonic:"谐音：\"我怕踢牛提\" → 怕踢牛提供机会让你跑"},
+{word:"efficient",phonetic:"/ɪˈfɪʃnt/",pos:"adj.",meanings:["高效的"],frequency:"mid",example:"Electric cars are more efficient than traditional vehicles.",exampleCn:"电动汽车比传统汽车更高效。",exampleSrc:"2023上海二模",collocation:"efficient method / efficient use of / be efficient in",tip:"efficient 强调效率高，effective 强调有效",mnemonic:"词根：ef（出）+ fic（做）+ ient → 做得出色的 → 高效的"},
+{word:"encourage",phonetic:"/ɪnˈkʌrɪdʒ/",pos:"v.",meanings:["鼓励"],frequency:"high",example:"Teachers should encourage students to ask questions.",exampleCn:"老师应该鼓励学生提问。",exampleSrc:"2024上海高考",collocation:"encourage sb to do / encourage independence / self-encouragement",tip:"encourage sb to do sth（鼓励某人做某事）",mnemonic:"词根：en（使）+ courage（勇气）→ 使有勇气 → 鼓励"},
+{word:"flexible",phonetic:"/ˈfleksəbl/",pos:"adj.",meanings:["灵活的"],frequency:"mid",example:"A flexible schedule allows for better work-life balance.",exampleCn:"灵活的时间安排有助于更好地平衡工作与生活。",exampleSrc:"2024上海一模",collocation:"flexible working hours / be flexible in / flexible approach",tip:"名词形式 flexibility，注意与 rigid（僵硬的）相对",mnemonic:"词根：flex（弯曲）+ ible → 能弯曲的 → 灵活的"},
+{word:"independent",phonetic:"/ˌɪndɪˈpendənt/",pos:"adj.",meanings:["独立的"],frequency:"high",example:"Young people should learn to be independent from an early age.",exampleCn:"年轻人应该从小学会独立。",exampleSrc:"2023上海高考",collocation:"independent thinking / independent study / financially independent",tip:"注意与 dependent（依赖的）区分，前缀不同",mnemonic:"词根：in（不）+ depend（依靠）+ ent → 不依靠的 → 独立的"},
+{word:"priority",phonetic:"/praɪˈɒrəti/",pos:"n.",meanings:["优先","优先权"],frequency:"high",example:"Health should be your top priority in life.",exampleCn:"健康应该是人生的首要优先事项。",exampleSrc:"2024上海二模",collocation:"top priority / give priority to / set priorities",tip:"复数 priorities，注意拼写",mnemonic:"词根：prior（优先的）+ ity → 优先权"},
+{word:"responsible",phonetic:"/rɪˈspɒnsəbl/",pos:"adj.",meanings:["负责任的"],frequency:"high",example:"Every student is responsible for their own learning progress.",exampleCn:"每个学生都对自己的学习进度负责。",exampleSrc:"2024上海高考",collocation:"be responsible for / take responsibility / responsible attitude",tip:"responsible for 意为\"对…负责\"，也意为\"导致…\"",mnemonic:"词根：re（回）+ spon（承诺）+ sible → 能回应的 → 负责任的"},
+{word:"strategy",phonetic:"/ˈstrætədʒi/",pos:"n.",meanings:["策略"],frequency:"mid",example:"A good strategy is essential for achieving long-term goals.",exampleCn:"好的策略对实现长期目标至关重要。",exampleSrc:"2024上海一模",collocation:"business strategy / marketing strategy / develop a strategy",tip:"形容词 strategic（战略上的），名词 strategy（具体策略）",mnemonic:"谐音：\"死抓制度\" → 制定制度需要策略"},
+{word:"volunteer",phonetic:"/ˌvɒlənˈtɪə/",pos:"n./v.",meanings:["志愿者; 自愿做"],frequency:"mid",example:"Many volunteers helped clean up the beach after the storm.",exampleCn:"风暴过后，许多志愿者帮助清理海滩。",exampleSrc:"2023上海二模",collocation:"volunteer work / volunteer to do / community volunteer",tip:"作动词时用 volunteer to do，不用 volunteer doing",mnemonic:"词根：volunt（意愿）+ eer → 出于意愿做事 → 志愿者"},
+{word:"appreciate",phonetic:"/əˈpriːʃieɪt/",pos:"v.",meanings:["欣赏","感激","升值"],frequency:"high",example:"I truly appreciate your help during this difficult time.",exampleCn:"我真的很感激你在这困难时期的帮助。",exampleSrc:"2024上海高考",collocation:"appreciate doing / appreciate one's effort / I would appreciate it if",tip:"appreciate + doing 或名词，不能 + 人称代词 + to do",mnemonic:"词根：ap（向）+ preci（价值）+ ate → 认识价值 → 欣赏/感激"},
+{word:"influence",phonetic:"/ˈɪnfluəns/",pos:"n./v.",meanings:["影响"],frequency:"high",example:"Social media has a significant influence on young people's behavior.",exampleCn:"社交媒体对年轻人的行为有重大影响。",exampleSrc:"2024上海一模",collocation:"influence on / have influence / influence sb to do",tip:"influence on/upon sb 对某人有影响",mnemonic:"词根：in（进入）+ flu（流）+ ence → 流入心中 → 影响"}
 ];
 
-// ═══════════════════════════════════════════════════════════════
-//  EXTERNAL VOCAB JSON URLs
-// ═══════════════════════════════════════════════════════════════
-const VOCAB_SOURCES = {
-  gaokao: {
-    name: '高考词汇',
-    icon: '🎓',
-    desc: '约 3500 词，适合高中生',
-    tag: '推荐',
-    urls: [
-      'https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/GaoKao_3500.json',
-      'https://raw.githubusercontent.com/RealKai42/qwerty-learner/master/public/dicts/GaoKao_3500.json',
-    ]
-  },
-  cet4: {
-    name: '四六级',
-    icon: '📗',
-    desc: '约 4500 词，适合大学生',
-    tag: '',
-    urls: [
-      'https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/CET4_3254.json',
-    ]
-  },
-  kaoyan: {
-    name: '考研词汇',
-    icon: '📘',
-    desc: '约 5500 词，适合考研党',
-    tag: '',
-    urls: [
-      'https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/Kaoyan_3734.json',
-    ]
-  },
-  ielts: {
-    name: '雅思/托福',
-    icon: '🌏',
-    desc: '约 6000 词，适合留学',
-    tag: '',
-    urls: [
-      'https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/IELTS_5397.json',
-    ]
-  },
+const VOCAB_SOURCES={
+gaokao:{name:'高考词汇',icon:'🎓',desc:'约 3500 词，适合高中生',tag:'推荐',urls:['https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/GaoKao_3500.json']},
+cet4:{name:'四六级',icon:'📗',desc:'约 4500 词，适合大学生',tag:'',urls:['https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/CET4_3254.json']},
+kaoyan:{name:'考研词汇',icon:'📘',desc:'约 3734 词，适合考研党',tag:'',urls:['https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/Kaoyan_3734.json']},
 };
 
-// ═══════════════════════════════════════════════════════════════
-//  WORD PARSING
-// ═══════════════════════════════════════════════════════════════
-function parseQwertyJson(data) {
-  return data.map((item, i) => {
-    const meanings = Array.isArray(item.trans) ? item.trans : (item.trans ? [item.trans] : ['']);
-    const posMatch = (meanings[0] || '').match(/^([a-z]+\.\s*(?:\/\s*[a-z]+\.)*)/i);
-    return {
-      id: i,
-      word: (item.name || '').toLowerCase().trim(),
-      pos: posMatch ? posMatch[1].trim() : '',
-      meanings: meanings,
-      example: '',
-      phonetic: item.usphone ? '[' + item.usphone + ']' : (item.ukphone ? '[' + item.ukphone + ']' : ''),
-    };
-  }).filter(w => w.word.length > 1);
-}
+const EBBINGHAUS=[1,2,4,7,15,30,60];
+function today(){return new Date().toISOString().slice(0,10)}
+function addDays(d,n){const dt=new Date(d);dt.setDate(dt.getDate()+n);return dt.toISOString().slice(0,10)}
 
-function parseBuiltin(arr) {
-  return arr.map((w, i) => ({
-    id: i,
-    word: w[0],
-    pos: w[1],
-    meanings: [w[2]],
-    example: w[3] || '',
-    phonetic: '',
-  }));
-}
+let WORDS=[],state=null,currentWordbook='gaokao',currentWordbookName='高考词汇';
 
-// ═══════════════════════════════════════════════════════════════
-//  STATE MANAGEMENT
-// ═══════════════════════════════════════════════════════════════
-const EBBINGHAUS = [1, 2, 4, 7, 15, 30, 60];
-
-function today() { return new Date().toISOString().slice(0, 10); }
-function addDays(d, n) { const dt = new Date(d); dt.setDate(dt.getDate() + n); return dt.toISOString().slice(0, 10); }
-function daysBetween(d1, d2) { return Math.round((new Date(d2) - new Date(d1)) / 86400000); }
-
-let WORDS = [];
-let state = null;
-let currentWordbook = 'gaokao';
-let currentWordbookName = '高考词汇';
-
-// ── Achievements ──
-const ACHIEVEMENTS = [
-  { id: 'first_word',   icon: '🌱', name: '第一步',    desc: '学习第一个单词',        cond: s => (s.totalWordsLearned||0) >= 1 },
-  { id: 'words_10',     icon: '📖', name: '初露锋芒',  desc: '累计学习 10 个单词',     cond: s => (s.totalWordsLearned||0) >= 10 },
-  { id: 'words_50',     icon: '🔥', name: '势如破竹',  desc: '累计学习 50 个单词',     cond: s => (s.totalWordsLearned||0) >= 50 },
-  { id: 'words_200',    icon: '💎', name: '词汇达人',  desc: '累计学习 200 个单词',    cond: s => (s.totalWordsLearned||0) >= 200 },
-  { id: 'words_500',    icon: '🌟', name: '词海无涯',  desc: '累计学习 500 个单词',    cond: s => (s.totalWordsLearned||0) >= 500 },
-  { id: 'streak_3',     icon: '📅', name: '三日不辍',  desc: '连续打卡 3 天',         cond: s => (s.streak||0) >= 3 },
-  { id: 'streak_7',     icon: '🗓️', name: '一周坚守',  desc: '连续打卡 7 天',         cond: s => (s.streak||0) >= 7 },
-  { id: 'streak_30',    icon: '🏆', name: '月度冠军',  desc: '连续打卡 30 天',        cond: s => (s.streak||0) >= 30 },
-  { id: 'mastered_10',  icon: '⭐', name: '小有所成',  desc: '掌握 10 个单词',        cond: (s, stats) => (stats?.known||0) >= 10 },
-  { id: 'mastered_50',  icon: '🌠', name: '百词斩',    desc: '掌握 50 个单词',        cond: (s, stats) => (stats?.known||0) >= 50 },
-  { id: 'mastered_100', icon: '👑', name: '词汇霸主',  desc: '掌握 100 个单词',       cond: (s, stats) => (stats?.known||0) >= 100 },
+const ACHIEVEMENTS=[
+{id:'first_word',icon:'🌱',name:'第一步',desc:'学习第一个单词',cond:s=>(s.totalWordsLearned||0)>=1},
+{id:'words_10',icon:'📖',name:'初露锋芒',desc:'累计学习 10 个单词',cond:s=>(s.totalWordsLearned||0)>=10},
+{id:'words_50',icon:'🔥',name:'势如破竹',desc:'累计学习 50 个单词',cond:s=>(s.totalWordsLearned||0)>=50},
+{id:'words_200',icon:'💎',name:'词汇达人',desc:'累计学习 200 个单词',cond:s=>(s.totalWordsLearned||0)>=200},
+{id:'streak_3',icon:'📅',name:'三日不辍',desc:'连续打卡 3 天',cond:s=>(s.streak||0)>=3},
+{id:'streak_7',icon:'🗓️',name:'一周坚守',desc:'连续打卡 7 天',cond:s=>(s.streak||0)>=7},
+{id:'streak_30',icon:'🏆',name:'月度冠军',desc:'连续打卡 30 天',cond:s=>(s.streak||0)>=30},
+{id:'mastered_10',icon:'⭐',name:'小有所成',desc:'掌握 10 个单词',cond:(s,stats)=>(stats?.known||0)>=10},
+{id:'mastered_50',icon:'🌠',name:'百词斩',desc:'掌握 50 个单词',cond:(s,stats)=>(stats?.known||0)>=50},
+{id:'error_review',icon:'📝',name:'知错就改',desc:'将错词标记为已掌握',cond:s=>(s.errorWordsReviewed||0)>=1},
 ];
 
-// ── State init ──
-function initState() {
-  const saved = localStorage.getItem('vocab_h5_v2');
-  if (saved) {
-    try {
-      state = JSON.parse(saved);
-      currentWordbook = state.wordbook || 'gaokao';
-      syncWords();
-      return;
-    } catch(e) {}
-  }
+let currentUser=localStorage.getItem('vocab_current_user')||null;
+function getUserDataKey(){return currentUser?'vocab_data_'+currentUser:'vocab_h5_v3'}
+
+function renderUserBar(){
+  const bar=document.getElementById('user-bar'),nameEl=document.getElementById('user-name-display');
+  if(!bar||!nameEl)return;
+  if(currentUser){nameEl.textContent='👤 '+currentUser;bar.style.display='flex'}else{bar.style.display='none'}
+}
+
+function doLogin(){
+  const name=(document.getElementById('login-username').value||'').trim();
+  if(!name){toast('请输入用户名');return}
+  if(name.length<2){toast('用户名至少2个字符');return}
+  currentUser=name;localStorage.setItem('vocab_current_user',name);
+  document.getElementById('user-modal').style.display='none';
+  renderUserBar();initState();bootstrap();
+}
+
+function logoutUser(){
+  if(!confirm('确定要退出当前账号吗？\n你的学习记录已保存在本地。'))return;
+  localStorage.removeItem('vocab_current_user');currentUser=null;
+  document.getElementById('user-modal').style.display='flex';
+  document.getElementById('login-username').value='';renderUserBar();
+}
+
+function initState(){
+  const key=getUserDataKey(),saved=localStorage.getItem(key);
+  if(saved){try{state=JSON.parse(saved);if(!state.errorWords)state.errorWords={};if(!state.errorWordsReviewed)state.errorWordsReviewed=0;currentWordbook=state.wordbook||'gaokao';syncWords();return}catch(e){}}
   buildFreshState();
 }
 
-function buildFreshState() {
-  state = {
-    ver: 2,
-    startDate: today(),
-    newPerDay: 20,
-    wordbook: currentWordbook,
-    streak: 0,
-    lastStudyDate: null,
-    todayLog: {},
-    wordData: {},
-    achievements: {},
-    totalWordsLearned: 0,
-    onboardingDone: false,
-  };
+function buildFreshState(){
+  state={ver:3,startDate:today(),newPerDay:20,wordbook:currentWordbook,streak:0,lastStudyDate:null,todayLog:{},wordData:{},achievements:{},totalWordsLearned:0,onboardingDone:false,errorWords:{},errorWordsReviewed:0};
   save();
 }
 
-function syncWords() {
-  WORDS.forEach(w => {
-    if (!state.wordData[w.id]) {
-      state.wordData[w.id] = { status: 'new', reviewStage: 0, nextReview: null, lastReview: null, reviewCount: 0, learnedDate: null };
-    }
-  });
+function syncWords(){WORDS.forEach(w=>{if(!state.wordData[w.id])state.wordData[w.id]={status:'new',reviewStage:0,nextReview:null,lastReview:null,reviewCount:0,learnedDate:null,masteryLevel:null}})}
+function getWD(id){if(!state.wordData[id])state.wordData[id]={status:'new',reviewStage:0,nextReview:null,lastReview:null,reviewCount:0,learnedDate:null,masteryLevel:null};return state.wordData[id]}
+function save(){localStorage.setItem(getUserDataKey(),JSON.stringify(state))}
+
+function checkAchievements(){
+  if(!state.achievements)state.achievements={};
+  const stats=getStats();let newBadge=null;
+  for(const a of ACHIEVEMENTS){if(!state.achievements[a.id]&&a.cond(state,stats)){state.achievements[a.id]=today();newBadge=a;break}}
+  if(newBadge){save();setTimeout(()=>showAchPopup(newBadge),800)}
 }
 
-function getWD(id) {
-  if (!state.wordData[id]) state.wordData[id] = { status: 'new', reviewStage: 0, nextReview: null, lastReview: null, reviewCount: 0, learnedDate: null };
-  return state.wordData[id];
-}
-
-function save() { localStorage.setItem('vocab_h5_v2', JSON.stringify(state)); }
-
-// ── Achievement check ──
-function checkAchievements() {
-  if (!state.achievements) state.achievements = {};
-  const stats = getStats();
-  let newBadge = null;
-  for (const a of ACHIEVEMENTS) {
-    if (!state.achievements[a.id] && a.cond(state, stats)) {
-      state.achievements[a.id] = today();
-      newBadge = a;
-      break;
-    }
-  }
-  if (newBadge) {
-    save();
-    setTimeout(() => showAchPopup(newBadge), 800);
-  }
-}
-
-function showAchPopup(a) {
-  document.getElementById('ach-pop-icon').textContent = a.icon;
-  document.getElementById('ach-pop-name').textContent = a.name;
-  document.getElementById('ach-pop-desc').textContent = a.desc;
+function showAchPopup(a){
+  document.getElementById('ach-pop-icon').textContent=a.icon;
+  document.getElementById('ach-pop-name').textContent=a.name;
+  document.getElementById('ach-pop-desc').textContent=a.desc;
   document.getElementById('ach-popup').classList.add('show');
 }
+function closeAchPopup(){document.getElementById('ach-popup').classList.remove('show')}
 
-function closeAchPopup() {
-  document.getElementById('ach-popup').classList.remove('show');
+function showCompleteModal(stats){
+  document.getElementById('complete-title').textContent='🎉 今日任务完成！';
+  document.getElementById('complete-desc').textContent='太厉害了，继续保持！';
+  document.getElementById('complete-stats').textContent=`今日新学 ${stats.todayNew} 词 · 复习 ${stats.todayReview} 词`;
+  document.getElementById('complete-modal').classList.add('show');
+}
+function closeCompleteModal(){
+  document.getElementById('complete-modal').classList.remove('show');
+  showPage('dashboard');renderDashboard();
 }
 
-// ── Statistics ──
-function getStats() {
-  const counts = { new: 0, learning: 0, review: 0, known: 0 };
-  WORDS.forEach(w => counts[getWD(w.id).status]++);
-  const log = state.todayLog[today()] || {};
-  const todayNew = log.newLearned?.length || 0;
-  const todayReview = log.reviewed?.length || 0;
-  return { ...counts, todayNew, todayReview, total: WORDS.length };
+function getStats(){
+  const counts={new:0,learning:0,review:0,known:0};
+  WORDS.forEach(w=>counts[getWD(w.id).status]++);
+  const log=state.todayLog[today()]||{};
+  const todayNew=log.newLearned?.length||0,todayReview=log.reviewed?.length||0;
+  const errorCount=Object.keys(state.errorWords||{}).length;
+  return{...counts,todayNew,todayReview,errorCount,total:WORDS.length};
 }
 
-function ensureLog() {
-  if (!state.todayLog[today()]) state.todayLog[today()] = { newLearned: [], reviewed: [] };
+function ensureLog(){if(!state.todayLog[today()])state.todayLog[today()]={newLearned:[],reviewed:[]}}
+
+function updateStreak(){
+  const t=today();
+  if(state.lastStudyDate===t)return;
+  state.streak=(state.lastStudyDate===addDays(t,-1))?state.streak+1:1;
+  state.lastStudyDate=t;
 }
 
-function updateStreak() {
-  const t = today();
-  if (state.lastStudyDate === t) return;
-  state.streak = (state.lastStudyDate === addDays(t, -1)) ? state.streak + 1 : 1;
-  state.lastStudyDate = t;
+function recordNew(id,masteryLevel){
+  const wd=getWD(id);
+  wd.status='learning';wd.learnedDate=today();wd.nextReview=addDays(today(),EBBINGHAUS[0]);wd.reviewStage=0;wd.masteryLevel=masteryLevel;
+  ensureLog();state.todayLog[today()].newLearned.push(id);
+  state.totalWordsLearned=(state.totalWordsLearned||0)+1;updateStreak();
+  if(masteryLevel==='模糊')state.errorWords[id]={level:'模糊',addedDate:today()};
+  save();checkAchievements();
 }
 
-// ── Word actions ──
-function recordNew(id) {
-  const wd = getWD(id);
-  wd.status = 'learning';
-  wd.learnedDate = today();
-  wd.nextReview = addDays(today(), EBBINGHAUS[0]);
-  wd.reviewStage = 0;
-  ensureLog();
-  state.todayLog[today()].newLearned.push(id);
-  state.totalWordsLearned = (state.totalWordsLearned || 0) + 1;
-  updateStreak();
-  save();
-  checkAchievements();
-}
-
-function recordReview(id, quality) {
-  const wd = getWD(id);
-  wd.lastReview = today();
-  wd.reviewCount++;
-  ensureLog();
-  state.todayLog[today()].reviewed.push(id);
-  if (quality === 3) {
-    wd.status = 'known'; wd.nextReview = null;
-  } else if (quality === 0) {
-    wd.reviewStage = Math.max(0, wd.reviewStage - 1);
-    wd.nextReview = addDays(today(), EBBINGHAUS[wd.reviewStage]);
-    wd.status = 'learning';
-  } else {
-    const advance = quality === 1 ? 1 : 2;
-    wd.reviewStage = Math.min(EBBINGHAUS.length - 1, wd.reviewStage + advance);
-    if (wd.reviewStage >= EBBINGHAUS.length - 1 && quality === 2) {
-      wd.status = 'known'; wd.nextReview = null;
-    } else {
-      wd.status = wd.reviewStage >= 3 ? 'review' : 'learning';
-      wd.nextReview = addDays(today(), EBBINGHAUS[wd.reviewStage]);
-    }
+function recordReview(id,quality){
+  const wd=getWD(id);
+  wd.lastReview=today();wd.reviewCount++;ensureLog();state.todayLog[today()].reviewed.push(id);
+  const masteryMap={1:'模糊',2:'记得'};wd.masteryLevel=masteryMap[quality];
+  if(quality===1){
+    // 模糊 → 明天再复习
+    wd.reviewStage=0;wd.nextReview=addDays(today(),EBBINGHAUS[0]);wd.status='learning';
+    state.errorWords[id]={level:'模糊',addedDate:today()};
+  }else{
+    // 记得 → 按艾宾浩斯间隔前进
+    wd.reviewStage=Math.min(EBBINGHAUS.length-1,wd.reviewStage+1);
+    if(wd.reviewStage>=EBBINGHAUS.length-1){wd.status='known';wd.nextReview=null;if(state.errorWords[id]){delete state.errorWords[id];state.errorWordsReviewed++}}
+    else{wd.status=wd.reviewStage>=3?'review':'learning';wd.nextReview=addDays(today(),EBBINGHAUS[wd.reviewStage])}
   }
-  updateStreak();
-  save();
-  checkAchievements();
+  updateStreak();save();checkAchievements();
 }
 
-function markKnownToggle(id) {
-  const wd = getWD(id);
-  if (wd.status === 'known') {
-    wd.status = 'new'; wd.nextReview = null; wd.reviewStage = 0;
-  } else {
-    wd.status = 'known'; wd.nextReview = null;
-    if (!wd.learnedDate) wd.learnedDate = today();
-    state.totalWordsLearned = (state.totalWordsLearned || 0) + 1;
-  }
-  save();
-  checkAchievements();
+function markKnownToggle(id){
+  const wd=getWD(id);
+  if(wd.status==='known'){wd.status='new';wd.nextReview=null;wd.reviewStage=0}
+  else{wd.status='known';wd.nextReview=null;if(!wd.learnedDate)wd.learnedDate=today();state.totalWordsLearned=(state.totalWordsLearned||0)+1}
+  save();checkAchievements();
 }
 
-// ── Queues ──
-function getTodayNewQueue() {
-  const log = state.todayLog[today()] || {};
-  const learnedToday = new Set(log.newLearned || []);
-  const remaining = WORDS.filter(w => getWD(w.id).status === 'new' && !learnedToday.has(w.id));
-  return remaining.slice(0, Math.max(0, state.newPerDay - learnedToday.size));
+function getTodayNewQueue(){
+  const log=state.todayLog[today()]||{},learnedToday=new Set(log.newLearned||[]);
+  const remaining=WORDS.filter(w=>getWD(w.id).status==='new'&&!learnedToday.has(w.id));
+  return remaining.slice(0,Math.max(0,state.newPerDay-learnedToday.size));
 }
 
-function getTodayReviewQueue() {
-  const log = state.todayLog[today()] || {};
-  const reviewedToday = new Set(log.reviewed || []);
-  return WORDS.filter(w => {
-    const wd = getWD(w.id);
-    return wd.nextReview && wd.nextReview <= today() &&
-      (wd.status === 'learning' || wd.status === 'review') &&
-      !reviewedToday.has(w.id);
-  });
+function getTodayReviewQueue(){
+  const log=state.todayLog[today()]||{},reviewedToday=new Set(log.reviewed||[]);
+  return WORDS.filter(w=>{const wd=getWD(w.id);return wd.nextReview&&wd.nextReview<=today()&&(wd.status==='learning'||wd.status==='review')&&!reviewedToday.has(w.id)});
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  ONBOARDING
-// ═══════════════════════════════════════════════════════════════
-let obStep = 0;
+function getErrorWordsQueue(){return Object.keys(state.errorWords||{}).map(id=>WORDS.find(w=>w.id==id)).filter(Boolean)}
 
-function showOnboarding() {
-  document.getElementById('onboarding').classList.add('show');
-  obStep = 0;
-  renderObStep();
-}
-
-function renderObStep() {
-  // Update dots
-  for (let i = 0; i < 3; i++) {
-    const dot = document.getElementById('dot-' + i);
-    if (dot) {
-      dot.className = 'ob-dot' + (i === obStep ? ' active' : '');
-    }
-  }
-  document.getElementById('ob-step-label').textContent = `步骤 ${obStep + 1} / 3`;
-
-  const prevBtn = document.getElementById('ob-prev');
-  const nextBtn = document.getElementById('ob-next');
-  prevBtn.style.visibility = obStep === 0 ? 'hidden' : 'visible';
-
-  if (obStep === 0) {
-    // Wordbook selection
-    document.getElementById('ob-title').textContent = '选择你的词库';
-    document.getElementById('ob-desc').textContent = '不同考试对应不同词汇量，选对词库学习效率翻倍。';
-    document.getElementById('ob-body').innerHTML = `
-      <div class="wb-grid">
-        <div class="wb-card ${currentWordbook==='gaokao'?'selected':''}" onclick="selectWb('gaokao')">
-          <span class="wb-tag">推荐</span>
-          <div class="wb-icon">🎓</div>
-          <div class="wb-name">高考词汇</div>
-          <div class="wb-count">约 3500 词</div>
-        </div>
-        <div class="wb-card ${currentWordbook==='cet4'?'selected':''}" onclick="selectWb('cet4')">
-          <div class="wb-icon">📗</div>
-          <div class="wb-name">四六级词汇</div>
-          <div class="wb-count">约 4500 词</div>
-        </div>
-        <div class="wb-card ${currentWordbook==='kaoyan'?'selected':''}" onclick="selectWb('kaoyan')">
-          <div class="wb-icon">📘</div>
-          <div class="wb-name">考研词汇</div>
-          <div class="wb-count">约 3734 词</div>
-        </div>
-        <div class="wb-card ${currentWordbook==='ielts'?'selected':''}" onclick="selectWb('ielts')">
-          <div class="wb-icon">🌏</div>
-          <div class="wb-name">雅思 / 托福</div>
-          <div class="wb-count">约 5397 词</div>
-        </div>
-      </div>`;
-    nextBtn.textContent = '下一步 →';
-  } else if (obStep === 1) {
-    // Daily goal
-    document.getElementById('ob-title').textContent = '设定每日目标';
-    document.getElementById('ob-desc').textContent = '合理的每日目标能让你长期坚持，建议 15–25 词/天。';
-    document.getElementById('ob-body').innerHTML = `
-      <div class="goal-grid">
-        <div class="goal-card ${state.newPerDay===10?'selected':''}" onclick="selectGoal(10)">
-          <div class="goal-num">10</div>
-          <div class="goal-label">轻松</div>
-        </div>
-        <div class="goal-card ${state.newPerDay===20?'selected':''}" onclick="selectGoal(20)">
-          <div class="goal-num">20</div>
-          <div class="goal-label">标准</div>
-        </div>
-        <div class="goal-card ${state.newPerDay===30?'selected':''}" onclick="selectGoal(30)">
-          <div class="goal-num">30</div>
-          <div class="goal-label">挑战</div>
-        </div>
-      </div>`;
-    nextBtn.textContent = '下一步 →';
-  } else {
-    // Summary
-    const bookNames = { gaokao: '高考词汇', cet4: '四六级词汇', kaoyan: '考研词汇', ielts: '雅思/托福' };
-    document.getElementById('ob-title').textContent = '🎉 准备开始！';
-    document.getElementById('ob-desc').textContent = '根据艾宾浩斯遗忘曲线设计，科学安排复习，轻松记住每个单词。';
-    const stats = getStats();
-    const estimated = state.newPerDay > 0 ? Math.ceil(WORDS.length / state.newPerDay) : 0;
-    document.getElementById('ob-body').innerHTML = `
-      <div class="setting-card" style="margin-top:8px">
-        <div class="setting-row"><div class="setting-label">词库</div><div style="color:var(--accent2)">${bookNames[currentWordbook] || '高考词汇'}</div></div>
-        <div class="setting-row"><div class="setting-label">每日目标</div><div style="color:var(--accent2)">${state.newPerDay} 词/天</div></div>
-        <div class="setting-row"><div class="setting-label">预计完成</div><div style="color:var(--accent2)">约 ${estimated} 天</div></div>
-        <div class="setting-row"><div class="setting-label">词库词数</div><div style="color:var(--accent2)" id="ob-word-count">加载中…</div></div>
-      </div>
-      <p style="font-size:.8rem;color:var(--muted);margin-top:12px;text-align:center">词库正在后台加载，可先使用内置词库开始学习 📖</p>`;
-    if (document.getElementById('ob-word-count')) {
-      document.getElementById('ob-word-count').textContent = WORDS.length + ' 词（' + (WORDS.length >= 3000 ? '完整' : '内置') + '）';
-    }
-    nextBtn.textContent = '开始学习 🚀';
+let obStep=0;
+function showOnboarding(){document.getElementById('onboarding').classList.add('show');obStep=0;renderObStep()}
+function renderObStep(){
+  for(let i=0;i<3;i++){const dot=document.getElementById('dot-'+i);if(dot)dot.className='ob-dot'+(i===obStep?' active':'')}
+  document.getElementById('ob-step-label').textContent=`步骤 ${obStep+1} / 3`;
+  const prevBtn=document.getElementById('ob-prev'),nextBtn=document.getElementById('ob-next');
+  prevBtn.style.visibility=obStep===0?'hidden':'visible';
+  if(obStep===0){
+    document.getElementById('ob-title').textContent='选择你的词库';
+    document.getElementById('ob-desc').textContent='不同考试对应不同词汇量，选对词库学习效率翻倍。';
+    document.getElementById('ob-body').innerHTML=`<div class="wb-grid">
+      <div class="wb-card ${currentWordbook==='gaokao'?'selected':''}" onclick="selectWb('gaokao')"><span class="wb-tag">推荐</span><div class="wb-icon">🎓</div><div class="wb-name">高考词汇</div><div class="wb-count">约 3500 词</div></div>
+      <div class="wb-card ${currentWordbook==='cet4'?'selected':''}" onclick="selectWb('cet4')"><div class="wb-icon">📗</div><div class="wb-name">四六级词汇</div><div class="wb-count">约 4500 词</div></div>
+      <div class="wb-card ${currentWordbook==='kaoyan'?'selected':''}" onclick="selectWb('kaoyan')"><div class="wb-icon">📘</div><div class="wb-name">考研词汇</div><div class="wb-count">约 3734 词</div></div>
+    </div>`;nextBtn.textContent='下一步 →';
+  }else if(obStep===1){
+    document.getElementById('ob-title').textContent='设定每日目标';
+    document.getElementById('ob-desc').textContent='合理的每日目标能让你长期坚持，建议 15–25 词/天。';
+    document.getElementById('ob-body').innerHTML=`<div class="goal-grid">
+      <div class="goal-card ${state.newPerDay===10?'selected':''}" onclick="selectGoal(10)"><div class="goal-num">10</div><div class="goal-label">轻松</div></div>
+      <div class="goal-card ${state.newPerDay===20?'selected':''}" onclick="selectGoal(20)"><div class="goal-num">20</div><div class="goal-label">标准</div></div>
+      <div class="goal-card ${state.newPerDay===30?'selected':''}" onclick="selectGoal(30)"><div class="goal-num">30</div><div class="goal-label">挑战</div></div>
+    </div>`;nextBtn.textContent='下一步 →';
+  }else{
+    const bookNames={gaokao:'高考词汇',cet4:'四六级词汇',kaoyan:'考研词汇'};
+    document.getElementById('ob-title').textContent='🎉 准备开始！';
+    document.getElementById('ob-desc').textContent='根据艾宾浩斯遗忘曲线设计，科学安排复习，轻松记住每个单词。';
+    const estimated=state.newPerDay>0?Math.ceil(WORDS.length/state.newPerDay):0;
+    document.getElementById('ob-body').innerHTML=`<div class="setting-card" style="margin-top:8px">
+      <div class="setting-row"><div class="setting-label">词库</div><div style="color:var(--accent2)">${bookNames[currentWordbook]||'高考词汇'}</div></div>
+      <div class="setting-row"><div class="setting-label">每日目标</div><div style="color:var(--accent2)">${state.newPerDay} 词/天</div></div>
+      <div class="setting-row"><div class="setting-label">预计完成</div><div style="color:var(--accent2)">约 ${estimated} 天</div></div>
+      <div class="setting-row"><div class="setting-label">词库词数</div><div style="color:var(--accent2)">${WORDS.length} 词</div></div>
+    </div><p style="font-size:.8rem;color:var(--muted);margin-top:12px;text-align:center">内置高考高频词汇，即学即用 📖</p>`;
+    nextBtn.textContent='开始学习 🚀';
   }
 }
+function selectWb(id){currentWordbook=id;document.querySelectorAll('.wb-card').forEach(c=>c.classList.remove('selected'));const cards=document.querySelectorAll('.wb-card');const idx=['gaokao','cet4','kaoyan'].indexOf(id);if(cards[idx])cards[idx].classList.add('selected');state.wordbook=id;currentWordbookName={gaokao:'高考词汇',cet4:'四六级',kaoyan:'考研'}[id]||'高考词汇'}
+function selectGoal(n){state.newPerDay=n;document.querySelectorAll('.goal-card').forEach(c=>c.classList.remove('selected'));if(event&&event.currentTarget)event.currentTarget.classList.add('selected')}
+function obPrev(){if(obStep>0){obStep--;renderObStep()}}
+function obNext(){if(obStep<2){obStep++;renderObStep()}else{state.onboardingDone=true;state.startDate=today();state.wordbook=currentWordbook;save();document.getElementById('onboarding').classList.remove('show');showPage('dashboard');renderDashboard()}}
 
-function selectWb(id) {
-  currentWordbook = id;
-  document.querySelectorAll('.wb-card').forEach(c => c.classList.remove('selected'));
-  document.querySelector(`.wb-card:nth-child(${['gaokao','cet4','kaoyan','ielts'].indexOf(id)+1})`)?.classList.add('selected');
-  state.wordbook = id;
-  currentWordbookName = { gaokao:'高考词汇', cet4:'四六级', kaoyan:'考研', ielts:'雅思/托福' }[id] || '高考词汇';
+function showSplash(pct,msg){const fill=document.getElementById('splash-bar'),msgEl=document.getElementById('splash-msg');if(fill)fill.style.width=pct+'%';if(msgEl)msgEl.textContent=msg}
+function hideSplash(){const el=document.getElementById('splash');if(el)el.style.display='none'}
+
+async function loadWords(bookId){
+  WORDS=GAOKAO_WORDS.map((w,i)=>({...w,id:i}));
+  showSplash(30,'加载高考词库…');
+  const src=VOCAB_SOURCES[bookId]||VOCAB_SOURCES.gaokao;
+  try{const res=await fetch(src.urls[0]);if(res.ok){const data=await res.json();const extra=data.map((item,i)=>({id:i+1000,word:(item.name||'').toLowerCase().trim(),phonetic:item.usphone?'['+item.usphone+']':'',pos:'',meanings:Array.isArray(item.trans)?item.trans:[item.trans||''],frequency:'mid',example:'',exampleCn:'',exampleSrc:'',collocation:'',tip:'',mnemonic:''})).filter(w=>w.word.length>1);if(extra.length>0)WORDS=[...WORDS,...extra]}}catch(e){}
+  showSplash(80,'加载完成…');return'高考高频词汇（'+WORDS.length+' 词）';
 }
 
-function selectGoal(n) {
-  state.newPerDay = n;
-  document.querySelectorAll('.goal-card').forEach(c => c.classList.remove('selected'));
-  event.currentTarget.classList.add('selected');
+function analyzeWordRoot(word){
+  const w=word.toLowerCase();
+  const ROOT_DB=[
+    {pattern:/^(ac|ad|af|ag|al|an|ap|ar|as|at)(?=[a-z])/,hint:'前缀 ad- = 向、加强',color:'#ffd43b'},
+    {pattern:/^(auto)/,hint:'词根 auto- = 自己/自动',color:'#48cfad'},
+    {pattern:/^(bene|ben)/,hint:'词根 bene- = 好、善',color:'#48cfad'},
+    {pattern:/^(co|col|com|con|cor)(?=[a-z])/,hint:'前缀 com-/con- = 共同、一起',color:'#6c63ff'},
+    {pattern:/^(de)(?=[a-z])/,hint:'前缀 de- = 向下/去除/否定',color:'#ff6b6b'},
+    {pattern:/^(dis|dif)(?=[a-z])/,hint:'前缀 dis- = 不、分离',color:'#ff6b6b'},
+    {pattern:/^(im|in|ir|il)(?=[a-z])/,hint:'前缀 in- = 进入/不',color:'#ffd43b'},
+    {pattern:/^(pre)/,hint:'前缀 pre- = 预先',color:'#48cfad'},
+    {pattern:/^(pro)(?=[a-z])/,hint:'前缀 pro- = 向前、支持',color:'#48cfad'},
+    {pattern:/^(re)(?=[a-z])/,hint:'前缀 re- = 再次、重新',color:'#6c63ff'},
+    {pattern:/^(sub|suc|suf|sup|sur|sus)(?=[a-z])/,hint:'前缀 sub- = 在下',color:'#ffd43b'},
+    {pattern:/^(trans)/,hint:'前缀 trans- = 穿越、转变',color:'#6c63ff'},
+    {pattern:/^(un)(?=[a-z])/,hint:'前缀 un- = 不、相反',color:'#ff6b6b'},
+    {pattern:/(able|ible)$/,hint:'后缀 -able = 能够…的',color:'#48cfad'},
+    {pattern:/(tion|sion|ation|ion)$/,hint:'后缀 -tion = 行为/状态（名词）',color:'#6c63ff'},
+    {pattern:/(ful)$/,hint:'后缀 -ful = 充满…的',color:'#48cfad'},
+    {pattern:/(ify|fy)$/,hint:'后缀 -ify = 使成为',color:'#ffd43b'},
+    {pattern:/(ism)$/,hint:'后缀 -ism = 主义',color:'#6c63ff'},
+    {pattern:/(ist)$/,hint:'后缀 -ist = …者、…家',color:'#6c63ff'},
+    {pattern:/(ity|ty)$/,hint:'后缀 -ity = 性质、状态',color:'#48cfad'},
+    {pattern:/(ize|ise)$/,hint:'后缀 -ize = 使…化',color:'#ffd43b'},
+    {pattern:/(less)$/,hint:'后缀 -less = 没有…的',color:'#ff6b6b'},
+    {pattern:/(ly)$/,hint:'后缀 -ly = …地（副词）',color:'#48cfad'},
+    {pattern:/(ous|eous|ious)$/,hint:'后缀 -ous = 具有…性质的',color:'#48cfad'},
+  ];
+  const found=[];for(const r of ROOT_DB){const m=w.match(r.pattern);if(m){found.push({hint:r.hint,color:r.color,matched:m[0]});if(found.length>=2)break}}return found;
 }
 
-function obPrev() {
-  if (obStep > 0) { obStep--; renderObStep(); }
-}
-
-function obNext() {
-  if (obStep < 2) {
-    obStep++;
-    renderObStep();
-  } else {
-    // Finish onboarding
-    state.onboardingDone = true;
-    state.startDate = today();
-    state.wordbook = currentWordbook;
-    save();
-    document.getElementById('onboarding').classList.remove('show');
-    showPage('dashboard');
-    renderDashboard();
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  WORD LOADING
-// ═══════════════════════════════════════════════════════════════
-function showSplash(pct, msg) {
-  const fill = document.getElementById('splash-bar');
-  const msgEl = document.getElementById('splash-msg');
-  if (fill) fill.style.width = pct + '%';
-  if (msgEl) msgEl.textContent = msg;
-}
-
-async function loadWords(bookId) {
-  const src = VOCAB_SOURCES[bookId] || VOCAB_SOURCES.gaokao;
-  for (let i = 0; i < src.urls.length; i++) {
-    showSplash(20 + i * 15, `正在加载 ${src.name}…`);
-    try {
-      const res = await fetch(src.urls[i]);
-      if (!res.ok) continue;
-      const data = await res.json();
-      WORDS = parseQwertyJson(data);
-      return src.name + '（' + WORDS.length + ' 词）';
-    } catch(e) {}
-  }
-  // Fallback to builtin
-  showSplash(50, '加载内置词库…');
-  WORDS = parseBuiltin(BUILTIN_WORDS_RAW);
-  return '内置核心词汇（' + WORDS.length + ' 词）';
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  ROOT/AFFIX DATABASE (for memory hints)
-// ═══════════════════════════════════════════════════════════════
-const ROOT_DB = [
-  { pattern: /^(ab|abs)/, hint: '词根 ab-/abs- = 离开、远离', color: '#ff6b6b' },
-  { pattern: /^(ac|ad|af|ag|al|an|ap|ar|as|at)(?=[a-z])/, hint: '前缀 ad- = 向、加强', color: '#ffd43b' },
-  { pattern: /^(anti)/, hint: '前缀 anti- = 反对', color: '#ff6b6b' },
-  { pattern: /^(auto)/, hint: '词根 auto- = 自己、自动', color: '#48cfad' },
-  { pattern: /^(bene|ben)/, hint: '词根 bene- = 好、善', color: '#48cfad' },
-  { pattern: /^(co|col|com|con|cor)(?=[a-z])/, hint: '前缀 com-/con- = 共同、一起', color: '#6c63ff' },
-  { pattern: /^(contra|counter)/, hint: '前缀 contra- = 相反', color: '#ff6b6b' },
-  { pattern: /^(de)(?=[a-z])/, hint: '前缀 de- = 向下/去除/否定', color: '#ff6b6b' },
-  { pattern: /^(dis|dif)(?=[a-z])/, hint: '前缀 dis- = 不、分离', color: '#ff6b6b' },
-  { pattern: /^(e|ex|ef)(?=[a-z])/, hint: '前缀 ex- = 向外', color: '#ffd43b' },
-  { pattern: /^(im|in|ir|il)(?=[a-z])/, hint: '前缀 in- = 进入/不', color: '#ffd43b' },
-  { pattern: /^(inter)/, hint: '前缀 inter- = 在…之间', color: '#6c63ff' },
-  { pattern: /^(mono)/, hint: '词根 mono- = 单一', color: '#48cfad' },
-  { pattern: /^(multi)/, hint: '前缀 multi- = 多', color: '#48cfad' },
-  { pattern: /^(over)/, hint: '前缀 over- = 过度、在上', color: '#ffd43b' },
-  { pattern: /^(post)/, hint: '前缀 post- = 在后', color: '#6c63ff' },
-  { pattern: /^(pre)/, hint: '前缀 pre- = 预先', color: '#48cfad' },
-  { pattern: /^(pro)(?=[a-z])/, hint: '前缀 pro- = 向前、支持', color: '#48cfad' },
-  { pattern: /^(re)(?=[a-z])/, hint: '前缀 re- = 再次、重新', color: '#6c63ff' },
-  { pattern: /^(sub|suc|suf|sup|sur|sus)(?=[a-z])/, hint: '前缀 sub- = 在下', color: '#ffd43b' },
-  { pattern: /^(tele)/, hint: '词根 tele- = 远距离', color: '#6c63ff' },
-  { pattern: /^(trans)/, hint: '前缀 trans- = 穿越、转变', color: '#6c63ff' },
-  { pattern: /^(un)(?=[a-z])/, hint: '前缀 un- = 不、相反', color: '#ff6b6b' },
-  { pattern: /^(under)/, hint: '前缀 under- = 在下、不足', color: '#ffd43b' },
-  { pattern: /(able|ible)$/, hint: '后缀 -able = 能够…的', color: '#48cfad' },
-  { pattern: /(tion|sion|ation|ion)$/, hint: '后缀 -tion = 行为/状态（名词）', color: '#6c63ff' },
-  { pattern: /(ful)$/, hint: '后缀 -ful = 充满…的', color: '#48cfad' },
-  { pattern: /(ify|fy)$/, hint: '后缀 -ify = 使成为', color: '#ffd43b' },
-  { pattern: /(ism)$/, hint: '后缀 -ism = 主义', color: '#6c63ff' },
-  { pattern: /(ist)$/, hint: '后缀 -ist = …者、…家', color: '#6c63ff' },
-  { pattern: /(ity|ty)$/, hint: '后缀 -ity = 性质、状态', color: '#48cfad' },
-  { pattern: /(ize|ise)$/, hint: '后缀 -ize = 使…化', color: '#ffd43b' },
-  { pattern: /(less)$/, hint: '后缀 -less = 没有…的', color: '#ff6b6b' },
-  { pattern: /(ly)$/, hint: '后缀 -ly = …地（副词）', color: '#48cfad' },
-  { pattern: /(ment)$/, hint: '后缀 -ment = 行为结果', color: '#6c63ff' },
-  { pattern: /(ness)$/, hint: '后缀 -ness = 状态/性质', color: '#48cfad' },
-  { pattern: /(ous|eous|ious)$/, hint: '后缀 -ous = 具有…性质的', color: '#48cfad' },
-];
-
-function analyzeWordRoot(word) {
-  const w = word.toLowerCase();
-  const found = [];
-  for (const r of ROOT_DB) {
-    const m = w.match(r.pattern);
-    if (m) { found.push({ hint: r.hint, color: r.color, matched: m[0] }); if (found.length >= 2) break; }
-  }
-  return found;
-}
-
-// Memory hint generator
-const MNEMONIC_DB = {
-  abandon:    '联想：a（不）+ band（乐队）→ 乐队不演了 → 放弃',
-  ability:    '词根：able（能够）+ -ity（名词）→ 能力',
-  absorb:    '词根：ab（向）+ sorb（吸）→ 吸水',
-  achieve:    '词根：a + chieve（完成）→ 完成目标',
-  adapt:      '词根：ad（向）+ apt（适合）→ 适应',
-  affect:     '词根：af（向）+ fect（做）→ 做了影响他人',
-  analyze:    '谐音："按你脑袋" → 分析',
-  appreciate: '词根：ap（向）+ preci（价值）+ ate → 认识价值',
-  attempt:    '词根：at（向）+ tempt（尝试）→ 尝试',
-  benefit:    '词根：bene（好）+ fit（做）→ 做好事有好处',
-  brilliant:  '词根：bright（明亮）→ 像星星一样闪耀',
-  capable:    '词根：cap（抓住）+ -able → 能抓住机会的',
-  challenge:  '联想：change（改变）+ l → 改变带来挑战',
-  courage:    '词根：cour（心）+ -age → 心中的勇气',
-  discipline: '谐音："盯死新兵" → 纪律训练',
-  discover:   '词根：dis（去除）+ cover（盖子）→ 揭开盖子',
-  eliminate:  '谐音："一粒米你" → 一粒米都不要',
-  encourage:  '词根：en（使）+ courage（勇气）→ 给予勇气',
-  environment:'词根：en（使）+ viron（周围）+ ment → 周围环境',
-  evaluate:   '词根：e（出）+ value（价值）+ ate → 评估价值',
-  expand:     '词根：ex（向外）+ pand（展开）→ 扩大',
-  foundation: '词根：found（建立）+ ation → 基础',
-  generate:   '词根：gen（产生）+ erate → 产生',
-  inspire:    '词根：in（进入）+ spire（呼吸）→ 注入精神',
-  maintain:   '词根：main（主要）+ tain（持有）→ 保持主要部分',
-  overcome:   '词根：over（超过）+ come → 超越困难',
-  participate:'词根：parti（部分）+ cip（拿）+ ate → 拿一部分来参与',
-  potential:  '联想：pot（罐子）+ ential → 潜力藏在罐子里',
-  promote:    '词根：pro（向前）+ mote（移动）→ 促进',
-  reduce:     '词根：re（回）+ duce（引导）→ 引回小量',
-  significant:'词根：sign（标志）+ ificant → 有标志性的',
-  strategy:   '谐音："死抓制度" → 策略',
-  transform:  '词根：trans（穿越）+ form（形式）→ 变形',
-  unique:    '词根：uni（单一）+ que → 独一无二',
-};
-
-function getMemoryHints(word) {
-  const w = word.toLowerCase();
-  const hints = [];
-  const roots = analyzeWordRoot(w);
-  roots.forEach(r => hints.push({ icon: '🔬', text: `<span style="color:${r.color};font-weight:700">${r.matched}</span> → ${r.hint}` }));
-  if (MNEMONIC_DB[w]) hints.push({ icon: '💡', text: MNEMONIC_DB[w] });
-  if (hints.length === 0) hints.push({ icon: '📝', text: `共 ${w.length} 个字母，大声朗读 3 遍，建立发音→含义的连接。` });
+function getMemoryHints(w){
+  const hints=[];const roots=analyzeWordRoot(w.word);
+  roots.forEach(r=>hints.push({icon:'🔬',text:'<span style="color:'+r.color+';font-weight:700">'+r.matched+'</span> → '+r.hint}));
+  if(w.mnemonic)hints.push({icon:'💡',text:w.mnemonic});
+  if(hints.length===0)hints.push({icon:'📝',text:'共 '+w.word.length+' 个字母，大声朗读 3 遍，建立发音→含义的连接。'});
   return hints;
 }
 
-// Context sentences
-const CONTEXTS = [
-  { tag: '✏️ 学习', en: 'Students who {w} their time wisely achieve better results.', cn: '善于{w}时间的学生往往取得更好的成绩。' },
-  { tag: '✏️ 学习', en: 'Regular practice helps you {w} your skills over time.', cn: '定期练习帮助你逐步{w}技能。' },
-  { tag: '🌿 环境', en: 'It is our responsibility to {w} the natural environment.', cn: '保护自然是我们的责任。' },
-  { tag: '🌿 环境', en: 'We must {w} pollution to protect our planet.', cn: '我们必须{w}污染以保护地球。' },
-  { tag: '💻 科技', en: 'Technology has a significant {w} on modern education.', cn: '科技对现代教育有着重要的{w}。' },
-  { tag: '💻 科技', en: 'Artificial intelligence will {w} many industries in the future.', cn: '人工智能将在未来{w}许多行业。' },
-  { tag: '🤝 人际', en: 'Good communication helps us {w} better with others.', cn: '良好的沟通帮助我们更好地与他人{w}。' },
-  { tag: '🤝 人际', en: 'Parents should {w} children to develop independent thinking.', cn: '父母应该{w}孩子发展独立思考。' },
-  { tag: '🚀 未来', en: 'With hard work, you can {w} any goal you set for yourself.', cn: '只要努力，你就能实现自己设定的任何目标。' },
-  { tag: '🏙️ 城市', en: 'Public transport plays a key role in reducing {w} in cities.', cn: '公共交通在减少城市{w}方面发挥关键作用。' },
-  { tag: '🌍 全球', en: 'Young people need to {w} a global perspective today.', cn: '当今的年轻人需要{w}全球视野。' },
-  { tag: '🏥 健康', en: 'Regular exercise can greatly {w} your physical and mental health.', cn: '定期锻炼可以大大{w}身心健康。' },
-];
+let currentPage='dashboard';
+const NAV_PAGES=['dashboard','flashcard','wordlist','achievements','errorbook','settings'];
+function showPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  const idx=NAV_PAGES.indexOf(p);if(idx>=0)document.querySelectorAll('.nav-tab')[idx]?.classList.add('active');
+  currentPage=p;
+  if(p==='dashboard')renderDashboard();
+  if(p==='flashcard')initFlashcard();
+  if(p==='wordlist'){wlPage=0;renderWordList()}
+  if(p==='achievements')renderAchievements();
+  if(p==='errorbook')renderErrorBook();
+  if(p==='settings')renderSettings();
+  window.scrollTo(0,0);
+}
+function toast(msg,dur=2200){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),dur)}
 
-function generateContext(word) {
-  const ctx = CONTEXTS[Math.floor(Math.random() * CONTEXTS.length)];
-  return {
-    tag: ctx.tag,
-    en: ctx.en.replace('{w}', `<b class="hl">${word}</b>`),
-    cn: ctx.cn.replace('{w}', `<b style="color:var(--accent2)">${word}</b>`),
-    plain: ctx.en.replace('{w}', word),
-  };
+let calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
+function renderDashboard(){
+  const stats=getStats(),newQ=getTodayNewQueue().length,revQ=getTodayReviewQueue().length,errQ=Object.keys(state.errorWords||{}).length;
+  const log=state.todayLog[today()]||{},doneToday=(log.newLearned?.length||0)+(log.reviewed?.length||0);
+  const knownPct=stats.total?Math.round(stats.known/stats.total*100):0;
+  document.getElementById('hero-pct').textContent=knownPct+'%';
+  document.getElementById('hero-bar-fill').style.width=knownPct+'%';
+  document.getElementById('hero-meta-right').textContent=stats.known+' / '+stats.total+' 词已掌握';
+  const hour=new Date().getHours();let greeting='下午好，继续加油！';
+  if(hour<12)greeting='早上好，开始学习！';else if(hour<18)greeting='下午好，继续加油！';else greeting='晚上好，坚持到底！';
+  document.getElementById('hero-greeting').textContent=greeting+' '+(currentUser||'');
+  const heroBtn=document.getElementById('hero-btn');
+  if(doneToday===0&&newQ===0&&revQ===0){heroBtn.textContent='今日任务已完成 ✅';heroBtn.className='hero-btn done'}
+  else if(doneToday>0){heroBtn.textContent='继续学习';heroBtn.className='hero-btn'}else{heroBtn.textContent='开始今日学习';heroBtn.className='hero-btn'}
+  document.getElementById('task-new-num').textContent=newQ;document.getElementById('task-review-num').textContent=revQ;document.getElementById('task-error-num').textContent=errQ;
+  document.getElementById('task-new').className='task-card'+(newQ===0?' done':'');
+  document.getElementById('task-review').className='task-card'+(revQ===0?' done':'');
+  document.getElementById('task-error').className='task-card'+(errQ===0?' done':'');
+  renderCalendar();
+  const recent=WORDS.filter(w=>getWD(w.id).learnedDate).sort((a,b)=>getWD(b.id).learnedDate.localeCompare(getWD(a.id).learnedDate)).slice(0,16);
+  const recentArea=document.getElementById('recent-words');
+  if(recent.length){recentArea.innerHTML='<div class="recent-words">'+recent.map(w=>'<span class="recent-word" title="'+w.meanings[0]+'">'+w.word+'</span>').join('')+'</div>'}else{recentArea.innerHTML='<div class="no-words-hint">还没学过任何单词，点「开始今日学习」开始吧！</div>'}
+  renderAchStrip();updateErrorTabBadge();
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  UI — NAVIGATION
-// ═══════════════════════════════════════════════════════════════
-let currentPage = 'dashboard';
-const NAV_PAGES = ['dashboard', 'flashcard', 'wordlist', 'achievements', 'settings'];
-
-function showPage(p) {
-  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
-  document.getElementById('page-' + p).classList.add('active');
-  const idx = NAV_PAGES.indexOf(p);
-  document.querySelectorAll('.nav-tab')[idx]?.classList.add('active');
-  currentPage = p;
-  if (p === 'dashboard') renderDashboard();
-  if (p === 'flashcard') initFlashcard();
-  if (p === 'wordlist') { wlPage = 0; renderWordList(); }
-  if (p === 'achievements') renderAchievements();
-  if (p === 'settings') renderSettings();
-  window.scrollTo(0, 0);
+function heroBtnClick(){
+  const newQ=getTodayNewQueue().length,revQ=getTodayReviewQueue().length;
+  if(newQ>0)goFlashcard('new');else if(revQ>0)goFlashcard('review');else toast('今日任务已全部完成 🎉');
 }
 
-function toast(msg, dur = 2200) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), dur);
+function updateErrorTabBadge(){
+  const errQ=Object.keys(state.errorWords||{}).length;
+  const tab=document.getElementById('nav-error-tab');
+  if(tab){if(errQ>0)tab.innerHTML='<span class="tab-icon">📝</span>错词本<span style="background:var(--red);color:#fff;border-radius:10px;padding:1px 5px;font-size:.65rem;margin-left:2px">'+errQ+'</span>';else tab.innerHTML='<span class="tab-icon">📝</span>错词本'}
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  UI — DASHBOARD
-// ═══════════════════════════════════════════════════════════════
-function renderDashboard() {
-  const stats = getStats();
-  const newQ = getTodayNewQueue().length;
-  const revQ = getTodayReviewQueue().length;
-  const log = state.todayLog[today()] || {};
-  const doneToday = (log.newLearned?.length || 0) + (log.reviewed?.length || 0);
-  const knownPct = stats.total ? Math.round(stats.known / stats.total * 100) : 0;
-
-  document.getElementById('stats-row').innerHTML = `
-    <div class="stat-card c1"><div class="stat-num">${stats.total}</div><div class="stat-label">总词数</div></div>
-    <div class="stat-card c2"><div class="stat-num">${stats.known}</div><div class="stat-label">已掌握</div></div>
-    <div class="stat-card c3"><div class="stat-num">${state.streak||0}</div><div class="stat-label">连续打卡</div></div>
-    <div class="stat-card c4"><div class="stat-num">${state.totalWordsLearned||0}</div><div class="stat-label">累计学习</div></div>`;
-
-  document.getElementById('today-date').textContent = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
-
-  document.getElementById('task-row').innerHTML = `
-    <div class="task-item ${newQ === 0 ? 'done' : ''}" onclick="goFlashcard('new')">
-      <div class="task-count">${newQ}</div>
-      <div class="task-type">📖 新词待学</div>
-      <div class="task-sub">目标 ${state.newPerDay} 词/天</div>
-    </div>
-    <div class="task-item ${revQ === 0 ? 'done' : ''}" onclick="goFlashcard('review')">
-      <div class="task-count">${revQ}</div>
-      <div class="task-type">🔄 需复习</div>
-      <div class="task-sub">艾宾浩斯安排</div>
-    </div>
-    <div class="task-item">
-      <div class="task-count">${doneToday}</div>
-      <div class="task-type">✅ 今日完成</div>
-      <div class="task-sub">新学 + 复习</div>
-    </div>`;
-
-  document.getElementById('prog-pct').textContent = knownPct + '%';
-  document.getElementById('prog-fill').style.width = knownPct + '%';
-
-  // 35-day grid
-  const grid = document.getElementById('plan-grid');
-  grid.innerHTML = '';
-  for (let i = 34; i >= 0; i--) {
-    const d = addDays(today(), -i);
-    const lg = state.todayLog[d];
-    const cnt = lg ? (lg.newLearned?.length || 0) + (lg.reviewed?.length || 0) : 0;
-    const isT = d === today();
-    grid.innerHTML += `<div class="plan-day ${isT ? 'today' : ''} ${cnt > 0 ? 'done' : ''}">
-      <div class="day-n">${new Date(d).getDate()}</div>
-      <div class="day-w">${cnt > 0 ? cnt + '词' : ''}</div>
-    </div>`;
+function renderCalendar(){
+  const monthNames=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  document.getElementById('cal-month').textContent=calYear+'年 '+monthNames[calMonth];
+  const grid=document.getElementById('cal-grid');grid.innerHTML='';
+  const firstDay=new Date(calYear,calMonth,1),lastDay=new Date(calYear,calMonth+1,0);
+  const startDow=(firstDay.getDay()+6)%7;
+  for(let i=0;i<startDow;i++)grid.innerHTML+='<div class="cal-day empty"></div>';
+  const todayStr=today();
+  for(let d=1;d<=lastDay.getDate();d++){
+    const dateStr=calYear+'-'+String(calMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const studied=!!state.todayLog[dateStr]&&((state.todayLog[dateStr].newLearned?.length||0)+(state.todayLog[dateStr].reviewed?.length||0))>0;
+    const isToday=dateStr===todayStr;
+    let cls='cal-day';if(isToday)cls+=' today';if(studied)cls+=' studied';
+    grid.innerHTML+='<div class="'+cls+'"><div class="day-num">'+d+'</div></div>';
   }
+  document.getElementById('cal-streak-cont').textContent=state.streak||0;
+  const studiedDays=Object.keys(state.todayLog).filter(d=>{const log=state.todayLog[d];return(log.newLearned?.length||0)+(log.reviewed?.length||0)>0}).length;
+  document.getElementById('cal-streak-total').textContent=studiedDays;
+}
 
-  // Recent words
-  const recent = WORDS.filter(w => getWD(w.id).learnedDate)
-    .sort((a, b) => getWD(b.id).learnedDate.localeCompare(getWD(a.id).learnedDate))
-    .slice(0, 16);
-  const recentArea = document.getElementById('recent-words');
-  if (recent.length) {
-    recentArea.innerHTML = '<div class="recent-words">' + recent.map(w =>
-      `<span class="recent-word" title="${w.meanings[0]}">${w.word}</span>`
-    ).join('') + '</div>';
-  } else {
-    recentArea.innerHTML = '<div class="no-words-hint">还没学过任何单词，点「学新词」开始吧！</div>';
+function calNav(dir){calMonth+=dir;if(calMonth>11){calMonth=0;calYear++};if(calMonth<0){calMonth=11;calYear--};renderCalendar()}
+function goFlashcard(mode){fcMode=mode;showPage('flashcard')}
+
+function renderAchStrip(){
+  const achs=state.achievements||{},unlocked=ACHIEVEMENTS.filter(a=>achs[a.id]).slice(0,6),total=ACHIEVEMENTS.length;
+  const area=document.getElementById('ach-strip-area');
+  if(unlocked.length===0){area.innerHTML='<div class="ach-empty-hint">开始学习，解锁你的第一个成就！</div>';return}
+  let html='<div class="ach-strip">';
+  unlocked.forEach(a=>{html+='<div class="ach-badge unlocked"><div class="ach-badge-icon">'+a.icon+'</div><div class="ach-badge-name">'+a.name+'</div></div>'});
+  if(total>6)html+='<div class="ach-more-btn" onclick="showPage(\'achievements\')">+'+(total-6)+' 更多</div>';
+  html+='</div>';area.innerHTML=html;
+}
+
+let fcMode='new',fcQueue=[],fcIdx=0,fcFlipped=false;
+function setMode(m){fcMode=m;document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));document.getElementById('mode-'+m).classList.add('active');initFlashcard()}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function initFlashcard(){
+  if(fcMode==='new')fcQueue=shuffle([...getTodayNewQueue()]);
+  else if(fcMode==='review')fcQueue=shuffle([...getTodayReviewQueue()]);
+  else if(fcMode==='error')fcQueue=shuffle([...getErrorWordsQueue()]);
+  else fcQueue=shuffle([...getTodayNewQueue(),...getTodayReviewQueue()]);
+  fcIdx=0;fcFlipped=false;renderCard();
+}
+
+let _ttsAudio=null;
+function speakText(text,onEnd,btnId){
+  if(_ttsAudio){try{_ttsAudio.pause();_ttsAudio.currentTime=0}catch(e){}_ttsAudio=null}
+  try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
+  const btn=btnId?document.getElementById(btnId):null;
+  const done=()=>{_ttsAudio=null;if(btn)btn.classList.remove('speaking');if(onEnd)onEnd()};
+  if(btn)btn.classList.add('speaking');
+  const url='https://translate.google.com/translate_tts?ie=UTF-8&q='+encodeURIComponent(text)+'&tl=en&client=tw-ob';
+  _ttsAudio=new Audio();_ttsAudio.src=url;_ttsAudio.onended=done;_ttsAudio.onerror=done;
+  const timer=setTimeout(()=>{if(_ttsAudio){_ttsAudio.pause();done()}},5000);
+  _ttsAudio.addEventListener('canplay',()=>clearTimeout(timer),{once:true});
+  _ttsAudio.play().catch(()=>{clearTimeout(timer);if(window.speechSynthesis){try{window.speechSynthesis.cancel();const utt=new SpeechSynthesisUtterance(text);utt.lang='en-US';utt.rate=0.9;utt.pitch=1;utt.onend=done;utt.onerror=done;window.speechSynthesis.speak(utt)}catch(e2){done()}}else{done()}});
+}
+function speakSentence(){if(!window._reinforceSentence)return;speakText(window._reinforceSentence,null,'reinforce-speak-btn')}
+
+const FREQ_TEXT={high:'🔥 高频词',mid:'📊 中频词',low:'📖 低频词'},FREQ_CLS={high:'high',mid:'mid',low:'low'};
+
+function renderCard(){
+  const wrap=document.getElementById('fc-wrap');
+  if(!fcQueue.length||fcIdx>=fcQueue.length){
+    window.speechSynthesis&&window.speechSynthesis.cancel();
+    const stats=getStats(),newQ=getTodayNewQueue().length,revQ=getTodayReviewQueue().length;
+    if(fcMode==='new'&&newQ===0)showCompleteModal(stats);
+    else if(fcMode==='review'&&revQ===0)showCompleteModal(stats);
+    wrap.innerHTML='<div class="fc-empty"><div class="big-icon">🎉</div><h3>'+(fcMode==='new'?'今日新词已学完！':fcMode==='review'?'今日复习已完成！':fcMode==='error'?'错词已复习完！':'本轮完成！')+'</h3><p style="margin-top:8px">没有更多单词了。休息一下，明天继续～</p><p style="margin-top:12px;color:var(--accent2);font-size:.85rem">💪 每天坚持，词汇量稳步提升！</p></div>';return;
   }
-
-  // Share banner
-  document.getElementById('share-streak').textContent = state.streak || 0;
-  document.getElementById('share-pct').textContent = knownPct;
-
-  // Achievement strip
-  renderAchStrip();
-}
-
-function renderAchStrip() {
-  const achs = state.achievements || {};
-  const unlocked = ACHIEVEMENTS.filter(a => achs[a.id]).slice(0, 6);
-  const total = ACHIEVEMENTS.length;
-  const area = document.getElementById('ach-strip-area');
-  if (unlocked.length === 0) {
-    area.innerHTML = '<div class="ach-empty-hint">开始学习，解锁你的第一个成就！</div>';
-    return;
-  }
-  let html = '<div class="ach-strip">';
-  unlocked.forEach(a => {
-    html += `<div class="ach-badge unlocked">
-      <div class="ach-badge-icon">${a.icon}</div>
-      <div class="ach-badge-name">${a.name}</div>
-    </div>`;
-  });
-  if (total > 6) {
-    html += `<div class="ach-more-btn" onclick="showPage('achievements')">+${total - 6} 更多</div>`;
-  }
-  html += '</div>';
-  area.innerHTML = html;
-}
-
-function goFlashcard(mode) { fcMode = mode; showPage('flashcard'); }
-
-function shareApp() {
-  const stats = getStats();
-  const pct = stats.total ? Math.round(stats.known / stats.total * 100) : 0;
-  if (navigator.share) {
-    navigator.share({ title: '单词训练营', text: `我在单词训练营已坚持 ${state.streak || 0} 天，词汇掌握 ${pct}%！一起背单词吧 📚`, url: location.href });
-  } else {
-    navigator.clipboard?.writeText(`我在单词训练营已坚持 ${state.streak || 0} 天，词汇掌握 ${pct}%！一起背单词吧 📚 ${location.href}`);
-    toast('链接已复制到剪贴板！');
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  UI — FLASHCARD
-// ═══════════════════════════════════════════════════════════════
-let fcMode = 'new', fcQueue = [], fcIdx = 0, fcFlipped = false;
-
-function setMode(m) {
-  fcMode = m;
-  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('mode-' + m).classList.add('active');
-  initFlashcard();
-}
-
-function shuffle(arr) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
-function initFlashcard() {
-  if (fcMode === 'new') fcQueue = shuffle([...getTodayNewQueue()]);
-  else if (fcMode === 'review') fcQueue = shuffle([...getTodayReviewQueue()]);
-  else fcQueue = shuffle([...getTodayNewQueue(), ...getTodayReviewQueue()]);
-  fcIdx = 0; fcFlipped = false;
-  renderCard();
-}
-
-function speakWord(word) {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const utt = new SpeechSynthesisUtterance(word);
-  utt.lang = 'en-US'; utt.rate = 0.85; utt.pitch = 1;
-  const btn = document.getElementById('fc-speak-btn');
-  if (btn) { btn.classList.add('speaking'); utt.onend = () => btn.classList.remove('speaking'); utt.onerror = () => btn.classList.remove('speaking'); }
-  window.speechSynthesis.speak(utt);
-}
-
-function renderCard() {
-  const wrap = document.getElementById('fc-wrap');
-  if (!fcQueue.length || fcIdx >= fcQueue.length) {
-    window.speechSynthesis && window.speechSynthesis.cancel();
-    wrap.innerHTML = `
-      <div class="fc-empty">
-        <div class="big-icon">🎉</div>
-        <h3>今日任务完成！</h3>
-        <p style="margin-top:8px">没有更多单词了。休息一下，明天继续～</p>
-        <p style="margin-top:12px;color:var(--accent2);font-size:.85rem">💪 每天坚持，词汇量稳步提升！</p>
-      </div>`;
-    return;
-  }
-  const w = fcQueue[fcIdx];
-  const pct = Math.round(fcIdx / fcQueue.length * 100);
-  wrap.innerHTML = `
-    <div class="fc-progress">
-      <div class="fc-progress-text"><span>${fcIdx + 1} / ${fcQueue.length}</span><span>${pct}%</span></div>
-      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
-    </div>
+  const w=fcQueue[fcIdx],pct=Math.round(fcIdx/fcQueue.length*100);
+  const freqBadge=FREQ_TEXT[w.frequency]?'<span class="fc-freq-badge '+FREQ_CLS[w.frequency]+'">'+FREQ_TEXT[w.frequency]+'</span>':'';
+  wrap.innerHTML=`
+    <div class="fc-progress"><div class="fc-progress-text"><span>${fcIdx+1} / ${fcQueue.length}</span><span>${pct}%</span></div><div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div></div>
     <div class="fc-card-container">
-      <div class="fc-card" id="fc-card">
-        <button class="fc-speak-btn" id="fc-speak-btn" onclick="speakWord('${w.word.replace(/'/g, "\\'")}');event.stopPropagation();" title="朗读">🔊</button>
+      <div class="fc-card animate-in" id="fc-card" onclick="fcCardClick(event)">
+        <button class="fc-speak-btn" id="fc-speak-btn" onclick="speakWord('${w.word.replace(/'/g,"\\'")}');event.stopPropagation();" title="朗读">🔊</button>
+        ${freqBadge}
         <div class="fc-word">${w.word}</div>
-        <div class="fc-phonetic">${w.phonetic || ''}</div>
-        ${w.pos ? `<div class="fc-pos-badges"><span class="fc-pos-badge">${w.pos}</span></div>` : ''}
-        <div class="fc-meanings">${w.meanings.map(m => `<div class="fc-meaning-item">${m}</div>`).join('')}</div>
-        ${w.example ? `<div class="fc-example">"${w.example}"</div>` : ''}
-        <div class="fc-hint" id="fc-hint">👇 选择掌握程度</div>
+        <div class="fc-phonetic">${w.phonetic||''}</div>
+        ${w.pos?'<div class="fc-pos-badges"><span class="fc-pos-badge">'+w.pos+'</span></div>':''}
+        <div class="fc-meanings">${w.meanings.map(m=>'<div class="fc-meaning-item">'+m+'</div>').join('')}</div>
+        ${w.example?'<div class="fc-example">"'+w.example+'"</div>':''}
+        ${w.exampleSrc?'<div class="fc-example-src">📌 '+w.exampleSrc+'</div>':''}
+        ${w.exampleCn?'<div class="fc-example" style="font-style:normal;color:var(--muted);margin-top:4px">'+w.exampleCn+'</div>':''}
+        ${w.collocation?'<div class="fc-collocation">📌 常考搭配：'+w.collocation+'</div>':''}
+        ${w.tip?'<div class="fc-tip">⚠️ 易错提示：'+w.tip+'</div>':''}
+        <div class="fc-hint" id="fc-hint">👇 点击按钮选择掌握程度，自动进入下一个</div>
       </div>
     </div>
     <div class="fc-btns" id="fc-btns">
-      <button class="fc-btn forgot" onclick="answerCard(0)">😕 忘了</button>
-      <button class="fc-btn hard"   onclick="answerCard(1)">😰 模糊</button>
-      <button class="fc-btn good"   onclick="answerCard(2)">😊 记得</button>
-      <button class="fc-btn known"  onclick="answerCard(3)">🌟 很熟</button>
+      <button class="fc-btn fuzzy" onclick="answerCard(1)"><span class="btn-emoji">😰</span><span class="btn-label">模糊</span></button>
+      <button class="fc-btn remember" onclick="answerCard(2)"><span class="btn-emoji">😊</span><span class="btn-label">记得</span></button>
     </div>
-    <div class="fc-add-row">
-      <button class="fc-add-btn" id="fc-add-btn" onclick="addToReview()">📌 加入复习</button>
-    </div>`;
-  setTimeout(() => speakWord(w.word), 200);
+    <div class="fc-add-row"><button class="fc-add-btn" id="fc-add-btn" onclick="addToReview()">📌 加入复习</button></div>`;
+  setTimeout(()=>speakText(w.word,null,'fc-speak-btn'),200);
 }
 
-function addToReview() {
-  if (fcIdx >= fcQueue.length) return;
-  const w = fcQueue[fcIdx];
-  const wd = getWD(w.id);
-  const btn = document.getElementById('fc-add-btn');
-  if (btn && btn.classList.contains('added')) {
-    if (wd._prevNextReview !== undefined) { wd.nextReview = wd._prevNextReview; delete wd._prevNextReview; }
-    wd._reviewPinned = false;
-    btn.classList.remove('added'); btn.textContent = '📌 加入复习';
-    toast(`↩ "${w.word}" 已取消`);
-  } else {
-    wd._prevNextReview = wd.nextReview;
-    wd._reviewPinned = true;
-    if (wd.status === 'new') { wd.status = 'learning'; wd.reviewStage = 0; if (!wd.learnedDate) wd.learnedDate = today(); }
-    wd.nextReview = today();
-    save();
-    if (btn) { btn.classList.add('added'); btn.textContent = '✅ 已加入复习'; }
-    toast(`📌 "${w.word}" 已加入复习`);
-  }
+function flipCard(){
+  const card=document.getElementById('fc-card');
+  if(!card.classList.contains('flipped')){card.classList.add('flipped');fcFlipped=true;document.getElementById('fc-hint').style.display='none'}
 }
 
-function answerCard(quality) {
-  const w = fcQueue[fcIdx];
-  const wd = getWD(w.id);
-  if (fcFlipped) return;
-  document.getElementById('fc-card').classList.add('flipped');
-  document.getElementById('fc-hint').style.display = 'none';
-  fcFlipped = true;
-  document.querySelectorAll('.fc-btn').forEach(b => b.disabled = true);
-
-  const proceed = () => {
-    if (wd.status === 'new') recordNew(w.id);
-    else recordReview(w.id, quality);
-    fcIdx++; fcFlipped = false;
-    renderCard();
-  };
-
-  if (quality === 0 || quality === 1) {
-    setTimeout(() => showReinforce(w, proceed), 700);
-  } else {
-    setTimeout(proceed, 500);
-  }
+function addToReview(){
+  if(fcIdx>=fcQueue.length)return;
+  const w=fcQueue[fcIdx],wd=getWD(w.id),btn=document.getElementById('fc-add-btn');
+  if(btn&&btn.classList.contains('added')){if(wd._prevNextReview!==undefined){wd.nextReview=wd._prevNextReview;delete wd._prevNextReview}wd._reviewPinned=false;btn.classList.remove('added');btn.textContent='📌 加入复习';toast('↩ "'+w.word+'" 已取消')}
+  else{wd._prevNextReview=wd.nextReview;wd._reviewPinned=true;if(wd.status==='new'){wd.status='learning';wd.reviewStage=0;if(!wd.learnedDate)wd.learnedDate=today()}wd.nextReview=today();save();if(btn){btn.classList.add('added');btn.textContent='✅ 已加入复习'}toast('📌 "'+w.word+'" 已加入复习')}
 }
 
-function showReinforce(w, onNext) {
-  const wrap = document.getElementById('fc-wrap');
-  const progHtml = wrap.querySelector('.fc-progress') ? wrap.querySelector('.fc-progress').outerHTML : '';
-  const ctx = generateContext(w.word);
-  const hints = getMemoryHints(w.word);
-  const hintsHtml = hints.map(h => `<div class="memory-hint-item"><span class="memory-hint-icon">${h.icon}</span><span class="memory-hint-text">${h.text}</span></div>`).join('');
-  wrap.innerHTML = progHtml + `
+function answerCard(quality){
+  if(fcIdx>=fcQueue.length)return;
+  const w=fcQueue[fcIdx],wd=getWD(w.id);
+  document.querySelectorAll('.fc-btn').forEach(b=>b.disabled=true);
+  const masteryLabels={1:'模糊',2:'记得'};
+  const proceed=()=>{if(wd.status==='new')recordNew(w.id,masteryLabels[quality]);else recordReview(w.id,quality);fcIdx++;fcFlipped=false;renderCard();if(currentPage==='dashboard')renderDashboard();updateErrorTabBadge();const stats=getStats(),newQ=getTodayNewQueue().length;if(fcMode==='new'&&fcIdx>=fcQueue.length&&newQ===0)showCompleteModal(stats)};
+  if(quality===1)setTimeout(()=>showReinforce(w,proceed,quality),400);else setTimeout(proceed,400);
+}
+
+function showReinforce(w,onNext,quality){
+  const wrap=document.getElementById('fc-wrap'),progHtml=wrap.querySelector('.fc-progress')?wrap.querySelector('.fc-progress').outerHTML:'';
+  const hints=getMemoryHints(w),hintsHtml=hints.map(h=>'<div class="memory-hint-item"><span class="memory-hint-icon">'+h.icon+'</span><span class="memory-hint-text">'+h.text+'</span></div>').join('');
+  const example=w.example||w.word+' is an important word in '+(w.pos||'English')+'.';
+  const exampleCn=w.exampleCn||'这是关于 '+w.word+' 的一个例句。';
+  const exampleSrc=w.exampleSrc||'高考词汇';
+  wrap.innerHTML=progHtml+`
     <div class="reinforce-card" id="reinforce-card">
       <button class="reinforce-speak-btn" id="reinforce-speak-btn" onclick="speakSentence()">🔊</button>
-      <div class="reinforce-label">🔥 加强记忆</div>
-      <div class="reinforce-section">
-        <div class="reinforce-section-title"><span class="reinforce-tag">${ctx.tag}</span> 场景造句</div>
-        <div class="reinforce-sentence">${ctx.en}</div>
-        <div class="reinforce-cn">${ctx.cn}</div>
-      </div>
-      <div class="reinforce-section">
-        <div class="reinforce-section-title">🧠 记忆提示</div>
-        <div class="memory-hints-box">${hintsHtml}</div>
-      </div>
-      <div class="reinforce-btns-row">
-        <button class="reinforce-add2-btn" id="reinforce-add2-btn" onclick="addReinforce()">📌 加入复习</button>
-        <button class="reinforce-next-btn" onclick="onReinforceNext()">记住了，继续 →</button>
-      </div>
+      <div class="reinforce-label">🔥 加强记忆 · ${quality===1?'还需巩固':'有点印象'}</div>
+      <div class="reinforce-section"><div class="reinforce-section-title"><span class="reinforce-tag">📝 真题例句</span></div><div class="reinforce-sentence">${example}</div><div class="reinforce-cn">${exampleCn}</div><div class="reinforce-src">📌 ${exampleSrc}</div></div>
+      ${w.collocation?'<div class="reinforce-section"><div class="reinforce-section-title">📌 常考搭配</div><div style="font-size:.88rem;color:var(--yellow)">'+w.collocation+'</div></div>':''}
+      ${w.tip?'<div class="reinforce-section"><div class="reinforce-section-title" style="color:var(--warn)">⚠️ 易错提示</div><div style="font-size:.85rem;color:var(--warn)">'+w.tip+'</div></div>':''}
+      <div class="reinforce-section"><div class="reinforce-section-title">🧠 记忆提示</div><div class="memory-hints-box">${hintsHtml}</div></div>
+      <div class="reinforce-btns-row"><button class="reinforce-add2-btn" id="reinforce-add2-btn" onclick="addReinforce()">📌 加入复习</button><button class="reinforce-next-btn" id="reinforce-next-btn" onclick="onReinforceNext()">记住了，继续 →</button></div>
     </div>`;
-  window._reinforceSentence = ctx.plain;
-  window._reinforceOnNext = onNext;
-  setTimeout(() => speakSentence(), 400);
+  window._reinforceSentence=example;window._reinforceOnNext=onNext;
+  // 朗读例句
+  setTimeout(()=>speakSentence(),300);
+  // 2秒后自动进入下一词，按钮文字倒计时
+  let countdown=2;
+  const nextBtn=document.getElementById('reinforce-next-btn');
+  const tick=()=>{countdown--;if(countdown>0){if(nextBtn)nextBtn.textContent=`记住了，继续 → (${countdown}s)`;setTimeout(tick,1000)}else{if(nextBtn)nextBtn.textContent='记住了，继续 →';nextBtn.style.background='var(--accent2)'}};
+  setTimeout(tick,1000);
 }
+function addReinforce(){addToReview();const btn=document.getElementById('reinforce-add2-btn');if(btn){btn.classList.add('added');btn.textContent='✅ 已加入'}}
+function onReinforceNext(){if(window._reinforceOnNext)window._reinforceOnNext()}
 
-function speakSentence() {
-  if (!window.speechSynthesis || !window._reinforceSentence) return;
-  window.speechSynthesis.cancel();
-  const utt = new SpeechSynthesisUtterance(window._reinforceSentence);
-  utt.lang = 'en-US'; utt.rate = 0.8;
-  window.speechSynthesis.speak(utt);
+let wlFilter='all',wlPage=0;const WL_PER=40;
+function setFilter(f){wlFilter=f;wlPage=0;document.querySelectorAll('.wl-filter').forEach(b=>b.classList.remove('active'));document.getElementById('filter-'+f).classList.add('active');renderWordList()}
+
+function renderWordList(){
+  const q=document.getElementById('wl-search').value.trim().toLowerCase();
+  let list=WORDS;
+  if(wlFilter==='error')list=list.filter(w=>state.errorWords&&state.errorWords[w.id]);
+  else if(wlFilter!=='all')list=list.filter(w=>getWD(w.id).status===wlFilter);
+  if(q)list=list.filter(w=>w.word.includes(q)||w.meanings.some(m=>m.toLowerCase().includes(q)));
+  document.getElementById('wl-count').textContent='共 '+list.length+' 词';
+  const pages=Math.ceil(list.length/WL_PER),slice=list.slice(wlPage*WL_PER,(wlPage+1)*WL_PER);
+  const BADGE_TEXT={new:'未学',learning:'学习中',review:'巩固中',known:'已掌握'};
+  document.getElementById('word-tbody').innerHTML=slice.map((w,i)=>{const wd=getWD(w.id),meaning=w.meanings.slice(0,2).join('；'),isError=state.errorWords&&state.errorWords[w.id],statusCls=isError?'error':wd.status,statusText=isError?'错词':BADGE_TEXT[wd.status];return'<tr><td style="color:var(--muted);font-size:.78rem">'+(wlPage*WL_PER+i+1)+'</td><td><b style="font-size:.92rem">'+w.word+'</b>'+(w.phonetic?'<br><small style="color:var(--muted)">'+w.phonetic+'</small>':'')+'</td><td style="color:var(--muted);font-size:.78rem;white-space:nowrap">'+(w.pos||'—')+'</td><td style="max-width:180px">'+meaning+'</td><td><span class="badge '+statusCls+'">'+statusText+'</span></td><td><button class="mark-btn '+(wd.status==='known'?'marked':'')+'" onclick="toggleKnown('+w.id+')">'+(wd.status==='known'?'✓ 已会':'标为已会')+'</button></td></tr>'}).join('');
+  const pg=document.getElementById('wl-pagination');
+  if(pages<=1){pg.innerHTML='';return}
+  let html='';const start=Math.max(0,wlPage-3),end=Math.min(pages,wlPage+4);
+  if(start>0)html+='<button class="page-btn" onclick="goPage(0)">1</button>'+(start>1?'<span style="color:var(--muted)">…</span>':'');
+  for(let p=start;p<end;p++)html+='<button class="page-btn '+(p===wlPage?'active':'')+'" onclick="goPage('+p+')">'+(p+1)+'</button>';
+  if(end<pages)html+=(end<pages-1?'<span style="color:var(--muted)">…</span>':'')+'<button class="page-btn" onclick="goPage('+(pages-1)+')">'+pages+'</button>';
+  pg.innerHTML=html;
 }
+function goPage(p){wlPage=p;renderWordList();document.getElementById('page-wordlist').scrollTop=0}
+function toggleKnown(id){markKnownToggle(id);renderWordList();const w=WORDS.find(w=>w.id===id),wd=getWD(id);toast(wd.status==='known'?'✅ "'+w.word+'" 已掌握':'↩ "'+w.word+'" 已取消')}
 
-function addReinforce() {
-  if (fcIdx >= fcQueue.length) return;
-  addToReview();
-  const btn = document.getElementById('reinforce-add2-btn');
-  if (btn) { btn.classList.add('added'); btn.textContent = '✅ 已加入'; }
+function renderErrorBook(){
+  const errWords=getErrorWordsQueue();
+  document.getElementById('error-book-count').textContent='共 '+errWords.length+' 个错词';
+  const area=document.getElementById('error-words-area');
+  if(errWords.length===0){area.innerHTML='<div class="error-book-empty">🎉 太棒了！错词本已清空，没有需要复习的错词。</div>';return}
+  let html='<div class="error-words-list">';
+  errWords.forEach(w=>{const level=state.errorWords[w.id]?.level||'模糊',levelText=level==='忘了'?'忘了':'模糊';html+='<span class="error-word-tag" onclick="goReviewWord('+w.id+')"><b>'+w.word+'</b><span class="ew-status '+level+'">'+levelText+'</span></span>'});
+  html+='</div>';area.innerHTML=html;
 }
+function goReviewWord(id){const w=WORDS.find(word=>word.id===id);if(w){fcQueue=[w];fcIdx=0;fcMode='error';document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));document.getElementById('mode-error').classList.add('active');showPage('flashcard');renderCard()}}
+function reviewErrorWords(){const errWords=getErrorWordsQueue();if(errWords.length===0){toast('没有错词需要复习');return}fcMode='error';document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));document.getElementById('mode-error').classList.add('active');initFlashcard();showPage('flashcard')}
 
-function onReinforceNext() {
-  if (window._reinforceOnNext) window._reinforceOnNext();
+function renderAchievements(){const achs=state.achievements||{};document.getElementById('ach-grid').innerHTML=ACHIEVEMENTS.map(a=>{const unlocked=!!achs[a.id],date=achs[a.id]||'';return'<div class="ach-card '+(unlocked?'unlocked':'locked')+'"><div class="ach-card-icon">'+a.icon+'</div><div class="ach-card-name">'+a.name+'</div><div class="ach-card-desc">'+a.desc+'</div>'+(unlocked?'<div class="ach-card-date">解锁于 '+date+'</div>':'')+'</div>'}).join('')}
+
+function renderSettings(){document.getElementById('set-new-per-day').value=state.newPerDay;document.getElementById('set-start-date').value=state.startDate;document.getElementById('source-info').textContent=currentWordbookName+' · '+WORDS.length+' 词';document.getElementById('wordbook-selector').innerHTML=Object.entries(VOCAB_SOURCES).map(([id,src])=>'<div class="wb-sel-card '+(currentWordbook===id?'selected':'')+'" onclick="switchWordbook(\''+id+'\')"><div class="wb-sel-icon">'+src.icon+'</div><div class="wb-sel-name">'+src.name+'</div><div class="wb-sel-count">'+src.desc+'</div></div>').join('')}
+async function switchWordbook(id){currentWordbook=id;state.wordbook=id;currentWordbookName=VOCAB_SOURCES[id]?.name||'高考词汇';showSplash(10,'切换词库中…');await loadWords(id);syncWords();save();showSplash(100,'加载完成！');setTimeout(()=>{hideSplash();renderSettings();renderDashboard()},400);toast('词库已切换为 '+currentWordbookName+'（'+WORDS.length+' 词）')}
+function saveSettings(){state.newPerDay=parseInt(document.getElementById('set-new-per-day').value)||20;state.startDate=document.getElementById('set-start-date').value||today();save();toast('✅ 设置已保存');showPage('dashboard');renderDashboard()}
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vocab_'+(currentUser||'guest')+'_progress_'+today()+'.json';a.click();toast('📤 进度已导出')}
+function doImport(input){const file=input.files[0];if(!file)return;const reader=new FileReader();reader.onload=function(e){try{const imported=JSON.parse(e.target.result);if(imported.wordData&&imported.startDate){if(!imported.errorWords)imported.errorWords={};if(!imported.errorWordsReviewed)imported.errorWordsReviewed=0;state=imported;save();toast('✅ 进度导入成功');renderSettings();showPage('dashboard');renderDashboard()}else{alert('进度文件格式不正确')}}catch(err){alert('文件解析失败：'+err.message)}};reader.readAsText(file,'utf-8');input.value=''}
+function resetProgress(){if(!confirm('确定清除所有学习进度吗？此操作不可撤销！'))return;localStorage.removeItem(getUserDataKey());location.reload()}
+
+async function bootstrap(){
+  if(!currentUser){const savedUser=localStorage.getItem('vocab_current_user');if(savedUser){currentUser=savedUser}else{document.getElementById('user-modal').style.display='flex';document.getElementById('login-username').focus();return}}
+  document.getElementById('login-username').onkeydown=function(e){if(e.key==='Enter')doLogin()};
+  renderUserBar();initState();showSplash(10,'初始化中…');
+  const wordbook=state.onboardingDone?(state.wordbook||'gaokao'):'gaokao';
+  const wordbookName=await loadWords(wordbook);
+  currentWordbook=wordbook;currentWordbookName=VOCAB_SOURCES[wordbook]?.name||wordbookName;
+  showSplash(80,'加载完成…');syncWords();
+  document.getElementById('nav-word-count').textContent=WORDS.length+' 词';
+  document.getElementById('nav-book').textContent=currentWordbookName;
+  if(!state.onboardingDone){showSplash(100,'完成！');setTimeout(()=>{document.getElementById('splash').style.display='none';showOnboarding()},400)}
+  else{document.getElementById('splash').style.display='none';document.getElementById('app').style.display='block';showPage('dashboard')}
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  UI — WORD LIST
-// ═══════════════════════════════════════════════════════════════
-let wlFilter = 'all', wlPage = 0;
-const WL_PER = 40;
-
-function setFilter(f) {
-  wlFilter = f; wlPage = 0;
-  document.querySelectorAll('.wl-filter').forEach(b => b.classList.remove('active'));
-  document.getElementById('filter-' + f).classList.add('active');
-  renderWordList();
-}
-
-function renderWordList() {
-  const q = document.getElementById('wl-search').value.trim().toLowerCase();
-  let list = WORDS;
-  if (wlFilter !== 'all') list = list.filter(w => getWD(w.id).status === wlFilter);
-  if (q) list = list.filter(w => w.word.includes(q) || w.meanings.some(m => m.toLowerCase().includes(q)));
-  document.getElementById('wl-count').textContent = `共 ${list.length} 词`;
-  const pages = Math.ceil(list.length / WL_PER);
-  const slice = list.slice(wlPage * WL_PER, (wlPage + 1) * WL_PER);
-  const BADGE_TEXT = { new: '未学', learning: '学习中', review: '巩固中', known: '已掌握' };
-  document.getElementById('word-tbody').innerHTML = slice.map((w, i) => {
-    const wd = getWD(w.id);
-    const meaning = w.meanings.slice(0, 2).join('；');
-    return `<tr>
-      <td style="color:var(--muted);font-size:.78rem">${wlPage * WL_PER + i + 1}</td>
-      <td><b style="font-size:.92rem">${w.word}</b>${w.phonetic ? `<br><small style="color:var(--muted)">${w.phonetic}</small>` : ''}</td>
-      <td style="color:var(--muted);font-size:.78rem;white-space:nowrap">${w.pos || '—'}</td>
-      <td style="max-width:180px">${meaning}</td>
-      <td><span class="badge ${wd.status}">${BADGE_TEXT[wd.status]}</span></td>
-      <td><button class="mark-btn ${wd.status === 'known' ? 'marked' : ''}" onclick="toggleKnown(${w.id})">${wd.status === 'known' ? '✓ 已会' : '标为已会'}</button></td>
-    </tr>`;
-  }).join('');
-  const pg = document.getElementById('wl-pagination');
-  if (pages <= 1) { pg.innerHTML = ''; return; }
-  let html = '';
-  const start = Math.max(0, wlPage - 3), end = Math.min(pages, wlPage + 4);
-  if (start > 0) html += `<button class="page-btn" onclick="goPage(0)">1</button>${start > 1 ? '<span style="color:var(--muted)">…</span>' : ''}`;
-  for (let p = start; p < end; p++) html += `<button class="page-btn ${p === wlPage ? 'active' : ''}" onclick="goPage(${p})">${p + 1}</button>`;
-  if (end < pages) html += `${end < pages - 1 ? '<span style="color:var(--muted)">…</span>' : ''}<button class="page-btn" onclick="goPage(${pages - 1})">${pages}</button>`;
-  pg.innerHTML = html;
-}
-
-function goPage(p) { wlPage = p; renderWordList(); document.getElementById('page-wordlist').scrollTop = 0; }
-
-function toggleKnown(id) {
-  markKnownToggle(id);
-  renderWordList();
-  const w = WORDS[id];
-  const wd = getWD(id);
-  toast(wd.status === 'known' ? `✅ "${w.word}" 已掌握` : `↩ "${w.word}" 已取消`);
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  UI — ACHIEVEMENTS
-// ═══════════════════════════════════════════════════════════════
-function renderAchievements() {
-  const achs = state.achievements || {};
-  const grid = document.getElementById('ach-grid');
-  grid.innerHTML = ACHIEVEMENTS.map(a => {
-    const unlocked = !!achs[a.id];
-    const date = achs[a.id] ? achs[a.id] : '';
-    return `<div class="ach-card ${unlocked ? 'unlocked' : 'locked'}">
-      <div class="ach-card-icon">${a.icon}</div>
-      <div class="ach-card-name">${a.name}</div>
-      <div class="ach-card-desc">${a.desc}</div>
-      ${unlocked ? `<div class="ach-card-date">解锁于 ${date}</div>` : ''}
-    </div>`;
-  }).join('');
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  UI — SETTINGS
-// ═══════════════════════════════════════════════════════════════
-function renderSettings() {
-  document.getElementById('set-new-per-day').value = state.newPerDay;
-  document.getElementById('set-start-date').value = state.startDate;
-  document.getElementById('source-info').textContent = currentWordbookName + ' · ' + WORDS.length + ' 词';
-
-  // Wordbook selector
-  const wbSel = document.getElementById('wordbook-selector');
-  const wbNames = { gaokao: '高考词汇', cet4: '四六级词汇', kaoyan: '考研词汇', ielts: '雅思/托福' };
-  wbSel.innerHTML = Object.entries(VOCAB_SOURCES).map(([id, src]) =>
-    `<div class="wb-sel-card ${currentWordbook === id ? 'selected' : ''}" onclick="switchWordbook('${id}')">
-      <div class="wb-sel-icon">${src.icon}</div>
-      <div class="wb-sel-name">${src.name}</div>
-      <div class="wb-sel-count">${src.desc}</div>
-    </div>`
-  ).join('');
-}
-
-function switchWordbook(id) {
-  currentWordbook = id;
-  state.wordbook = id;
-  currentWordbookName = VOCAB_SOURCES[id]?.name || '高考词汇';
-  save();
-  renderSettings();
-  toast('词库已切换为 ' + currentWordbookName + '，将使用内置词库');
-  // Note: For full wordbook loading, external JSON would be fetched here
-  showPage('dashboard');
-  renderDashboard();
-}
-
-function saveSettings() {
-  state.newPerDay = parseInt(document.getElementById('set-new-per-day').value) || 20;
-  state.startDate = document.getElementById('set-start-date').value || today();
-  save();
-  toast('✅ 设置已保存');
-  showPage('dashboard');
-  renderDashboard();
-}
-
-function exportData() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'vocab_progress_' + today() + '.json';
-  a.click();
-  toast('📤 进度已导出');
-}
-
-function doImport(input) {
-  const file = input.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    try {
-      const imported = JSON.parse(e.target.result);
-      if (imported.wordData && imported.startDate) {
-        state = imported; save();
-        toast('✅ 进度导入成功');
-        renderSettings();
-        showPage('dashboard');
-        renderDashboard();
-      } else { alert('进度文件格式不正确'); }
-    } catch(err) { alert('文件解析失败：' + err.message); }
-  };
-  reader.readAsText(file, 'utf-8');
-  input.value = '';
-}
-
-function resetProgress() {
-  if (!confirm('确定清除所有学习进度吗？此操作不可撤销！')) return;
-  localStorage.removeItem('vocab_h5_v2');
-  location.reload();
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  BOOTSTRAP
-// ═══════════════════════════════════════════════════════════════
-async function bootstrap() {
-  initState();
-  showSplash(10, '初始化中…');
-
-  // Load words (try external, fallback to builtin)
-  const wordbook = state.onboardingDone ? (state.wordbook || 'gaokao') : 'gaokao';
-  const wordbookName = await loadWords(wordbook);
-  currentWordbook = wordbook;
-  currentWordbookName = VOCAB_SOURCES[wordbook]?.name || wordbookName;
-
-  showSplash(80, '加载完成…');
-
-  // Sync word data for newly loaded words
-  syncWords();
-
-  document.getElementById('nav-word-count').textContent = WORDS.length + ' 词';
-  document.getElementById('nav-book').textContent = currentWordbookName;
-
-  if (!state.onboardingDone) {
-    showSplash(100, '完成！');
-    setTimeout(() => { document.getElementById('splash').style.display = 'none'; showOnboarding(); }, 400);
-  } else {
-    document.getElementById('splash').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
-    showPage('dashboard');
-  }
-}
-
 bootstrap();
 </script>
 </body>
